@@ -4,6 +4,7 @@ import ch.ergon.arciphant.core.GradlePluginIds.IDEA
 import ch.ergon.arciphant.core.GradlePluginIds.JAVA
 import ch.ergon.arciphant.core.GradlePluginIds.KOTLIN_JVM
 import ch.ergon.arciphant.core.SourceSetComponentSettings
+import ch.ergon.arciphant.core.addIntellijBuildFriendPaths
 import ch.ergon.arciphant.core.associateKotlinCompilations
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
@@ -49,6 +50,9 @@ internal class SourceSetFactory(private val project: Project) {
         extendSharedConfigurations(production, testFixtures, test)
         attachToLifecycleTasks(production, testFixtures, test)
         markAsTestSources(testFixtures, test)
+
+        testFixtures?.let { project.addIntellijBuildFriendPaths(it, listOf(production)) }
+        test?.let { project.addIntellijBuildFriendPaths(it, listOfNotNull(testFixtures, production)) }
 
         return ComponentSourceSets(production, testFixtures, test)
     }
