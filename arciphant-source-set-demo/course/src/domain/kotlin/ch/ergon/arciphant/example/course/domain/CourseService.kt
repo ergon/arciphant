@@ -9,4 +9,8 @@ class CourseService(private val repository: CourseRepository) {
         return repository.getCourses()
     }
 
+    internal fun getNrOfCourses(): Number {
+        return getCourses().count()
+    }
+
 }

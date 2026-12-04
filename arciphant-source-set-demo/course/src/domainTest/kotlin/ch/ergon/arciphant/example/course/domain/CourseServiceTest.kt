@@ -20,4 +20,13 @@ class CourseServiceTest {
         assertThat(courses).containsExactlyInAnyOrder(CourseFixtures.anyCourse)
     }
 
+    @Test
+    fun `it should count courses`() {
+        whenever(courseRepositoryMock.getCourses()).thenReturn(listOf(CourseFixtures.anyCourse))
+
+        val nrOfCourses = courseService.getNrOfCourses()
+
+        assertThat(nrOfCourses).isEqualTo(1)
+    }
+
 }
