@@ -17,6 +17,8 @@ import org.gradle.api.tasks.SourceSet
  * of the same kind: the standard configurations ('api', 'implementation', 'compileOnly', 'runtimeOnly') reach
  * every production source set, the standard test configurations ('testImplementation', …) every test source
  * set, and the 'testFixtures*' configurations (created by Arciphant) every test fixtures source set.
+ * Test source sets also inherit the shared test fixtures dependencies, just as every component test source set
+ * inherits the dependencies of its associated test fixtures source set.
  *
  * The 'api' configurations are only available if the java-library plugin is applied: 'api' is created by that
  * plugin, and Arciphant creates 'testFixturesApi' to match.
@@ -28,11 +30,15 @@ private const val TEST_FIXTURES_COMPILE_ONLY_CONFIGURATION_NAME = "testFixturesC
 private const val TEST_FIXTURES_RUNTIME_ONLY_CONFIGURATION_NAME = "testFixturesRuntimeOnly"
 
 internal fun Project.createSharedConfigurations() {
-    testFixturesImplementationConfiguration()
+    val testFixturesImplementation = testFixturesImplementationConfiguration()
+    val testFixturesRuntimeOnly = testFixturesRuntimeOnlyConfiguration()
     testFixturesCompileOnlyConfiguration()
-    testFixturesRuntimeOnlyConfiguration()
+
+    getConfiguration(TEST_IMPLEMENTATION_CONFIGURATION_NAME).extendsFrom(testFixturesImplementation)
+    getConfiguration(TEST_RUNTIME_ONLY_CONFIGURATION_NAME).extendsFrom(testFixturesRuntimeOnly)
     pluginManager.withPlugin(JAVA_LIBRARY) {
-        testFixturesApiConfiguration()
+        val testFixturesApi = testFixturesApiConfiguration()
+        getConfiguration(TEST_IMPLEMENTATION_CONFIGURATION_NAME).extendsFrom(testFixturesApi)
     }
 }
 

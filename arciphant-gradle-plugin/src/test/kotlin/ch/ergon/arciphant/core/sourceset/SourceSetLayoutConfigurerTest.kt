@@ -149,6 +149,20 @@ class SourceSetLayoutConfigurerTest {
         }
 
         @Test
+        fun `it should make shared test fixtures dependencies available to tests`() {
+            val project = javaProject()
+
+            project.applyModuleConfig(domainModule(component(ComponentReference("domain"))), settings())
+
+            assertThat(project.configurations.getByName("testImplementation").extendsFrom).contains(
+                project.configurations.getByName("testFixturesApi"),
+                project.configurations.getByName("testFixturesImplementation"),
+            )
+            assertThat(project.configurations.getByName("testRuntimeOnly").extendsFrom)
+                .contains(project.configurations.getByName("testFixturesRuntimeOnly"))
+        }
+
+        @Test
         fun `it should create the shared configurations in bundle module projects`() {
             val project = javaProject(name = "bundle")
             val bundle = BundleModule(
