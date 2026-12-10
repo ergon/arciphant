@@ -9,6 +9,6 @@
     "validate": "blume validate --strict"
   },
   "dependencies": {
-    "blume": "^1.6.4"
+    "blume": "^2.3.0"
   }
 }
