@@ -36,7 +36,11 @@ class ArciphantSettingsPlugin {
                 when (settings.componentLayout) {
                     PROJECT -> {
                         val configurer = ProjectLayoutConfigurer(settings, projectConfigs)
-                        gradle.allprojects {
+                        // beforeEvaluate (instead of configuring directly in lifecycle.beforeProject) keeps the
+                        // configuration after the root project's allprojects block and after the version catalog
+                        // extension exists, which the component convention plugins rely on. Registering it on the
+                        // project itself (instead of via gradle.allprojects) keeps it compatible with Isolated Projects.
+                        gradle.lifecycle.beforeProject {
                             beforeEvaluate { configurer.configure(this) }
                         }
                     }

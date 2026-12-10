@@ -85,6 +85,23 @@ class ArciphantGradleCompatibilityTest {
         assertThat(secondRun.output).contains("Reusing configuration cache.")
     }
 
+    @Test
+    fun `project component layout is compatible with isolated projects`() {
+        createProjectComponentLayoutBuild()
+
+        val result = gradleRunner
+            .withArguments(
+                "validatePackageStructure",
+                // Gradle 8.12 still uses the experimental property name. Once the wrapper is updated to
+                // Gradle 9.7+, this can be replaced with the --isolated-projects command-line option.
+                "-Dorg.gradle.unsafe.isolated-projects=true",
+                "--configuration-cache-problems=fail",
+            )
+            .build()
+
+        assertThat(result.task(":test:domain:validatePackageStructure")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+    }
+
     private fun createSourceSetComponentLayoutBuild() {
         settingsFile.write(
             """
