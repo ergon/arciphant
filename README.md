@@ -26,14 +26,20 @@ and every dependency between the components. No `build.gradle.kts` per component
 
 ## Why Arciphant
 
-- **Templates instead of boilerplate.** Define your architecture style once; every module gets the same shape.
-  Adding a module is a one-liner.
+- **Templates instead of boilerplate.** Define your architecture style once; Arciphant generates projects, plugins and
+  dependencies from it. In the project layout, most components need no build script, and adding a module is a
+  one-liner.
 - **Dependencies wired automatically.** Component dependencies become `implementation` and `api` dependencies, shared
   libraries are exposed to every module, and test fixtures work out of the box.
 - **The compiler enforces the architecture.** Components are separate build units, so code that violates the declared
   dependencies does not even compile. Framework code stays on the classpath of the components that declare it.
-- **Clean package structure.** The `validatePackageStructure` task checks that code lives where your module structure
+- **Clean package structure enforced.** The `validatePackageStructure` task checks that code lives where your module structure
   prescribes. No ArchUnit needed for the basics.
+- **Source set layout wired correctly.** Arciphant wires source sets, classpaths and tasks (`test` also runs the tests
+  of every component) and associates the Kotlin compilations, so tests can access `internal` declarations, in Gradle
+  and in IntelliJ.
+- **Ready for Configuration Cache and Isolated Projects.** The generated build configuration meets their requirements,
+  in both component layouts.
 
 ## Documentation
 

@@ -70,8 +70,8 @@ module. Arciphant removes exactly this structural duplication.
 
 <CardGroup cols={2}>
   <Card title="Templates instead of boilerplate" icon="component">
-    Define your architecture style once as a template — every module instantiated from it gets the same shape.
-    Introducing a new module is a one-liner.
+    Define your architecture style once as a template — Arciphant generates projects, plugins and dependencies from
+    it. In the project layout, most components need no `build.gradle.kts` at all, and a new module is a one-liner.
   </Card>
   <Card title="Dependencies wired automatically" icon="cable">
     Component dependencies become `implementation` and `api` dependencies, shared libraries are exposed to every
@@ -84,6 +84,16 @@ module. Arciphant removes exactly this structural duplication.
   <Card title="Clean package structure enforced" icon="package-check">
     The `validatePackageStructure` task checks that code lives in the packages your module structure prescribes — no
     extra tools like ArchUnit needed for the basics.
+  </Card>
+  <Card title="Source set layout wired correctly" icon="workflow">
+    Arciphant takes over the error-prone wiring of source sets, classpaths and tasks — `test` also runs the tests of
+    every component. Kotlin compilations are associated, so tests can access `internal` declarations in Gradle and in
+    IntelliJ (including a workaround for [KTIJ-31881](https://youtrack.jetbrains.com/issue/KTIJ-31881)).
+  </Card>
+  <Card title="Ready for Configuration Cache and Isolated Projects" icon="zap">
+    The build configuration Arciphant generates meets the requirements of the Configuration Cache and Isolated
+    Projects — in both component layouts. No need to work through these intricate rules for the generated part of
+    your build.
   </Card>
 </CardGroup>
 
