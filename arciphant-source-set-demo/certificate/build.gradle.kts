@@ -1,5 +1,5 @@
 plugins {
-    id("filestore-module")
+    id("common-module")
 }
 
 dependencies {

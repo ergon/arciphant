@@ -65,6 +65,12 @@ internal class SourceSetLayoutConfigurer(
                 }
             }
         }
+
+        applyBundlePlugin(bundleModuleProject)
+    }
+
+    private fun GradleBundleModuleProjectConfig.applyBundlePlugin(bundleModuleProject: Project) {
+        module.plugin?.applyTo(bundleModuleProject)
     }
 
     private fun GradleFunctionalModuleProjectConfig.applyFunctionalModuleConfig(moduleProject: Project) {
@@ -123,6 +129,18 @@ internal class SourceSetLayoutConfigurer(
                 }
             }
         }
+
+        applyComponentPlugins(moduleProject)
+    }
+
+    /**
+     * Gradle plugins can only be applied to projects, so the plugins of all components are applied to the module
+     * project — each plugin once, even if several components register it. They are applied last, so that they can
+     * rely on everything Arciphant creates for the components: the source sets and their configurations (e.g.
+     * `dbImplementation`), the component dependencies and the `customizeComponent` extensions.
+     */
+    private fun GradleFunctionalModuleProjectConfig.applyComponentPlugins(moduleProject: Project) {
+        module.components.mapNotNull { it.plugin }.distinct().forEach { it.applyTo(moduleProject) }
     }
 
     /**

@@ -26,15 +26,15 @@ Gradle:
 |                                | Project component layout                                                                        | Source set component layout                                        |
 |--------------------------------|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|
 | Gradle projects                | one per component                                                                               | one per functional module                                          |
-| Gradle plugins per component   | yes — registered in the DSL, see [Using Plugins](/using-plugins)                                | no — plugins are applied per module project                        |
+| Gradle plugins per component   | yes — registered in the DSL, see [Using Plugins](/using-plugins)                                | registered in the DSL, applied to the module project               |
 | Artifacts                      | one jar per component, with [qualified names](/additional-settings#qualified-archive-base-name) | no jars — consumers use the compiled component classes             |
 | Tests and test fixtures        | standard Gradle `test` source set; test fixtures via the optional `java-test-fixtures` plugin   | Arciphant creates test and test-fixtures source sets per component |
 | Configuration cache            | supported                                                                                       | supported                                                          |
 | Isolated projects (incubating) | not (yet) supported                                                                             | supported                                                          |
 
 :::tip[Which one?]
-Choose the **project layout** if your components need their own convention plugins or artifacts — each component being
-a full Gradle project gives you the complete Gradle feature set per component. Choose the **source set layout** if you
+Choose the **project layout** if your components need their own artifacts or fully isolated build configurations — each
+component being a full Gradle project gives you the complete Gradle feature set per component. Choose the **source set layout** if you
 prefer fewer Gradle projects and a less nested folder structure inside your modules.
 :::
 
@@ -275,8 +275,9 @@ dependencies {
 }
 ```
 
-This also works from a convention plugin, which replaces per-component convention plugins in this layout. Prefer
-applying such a convention plugin in the `build.gradle.kts` of each module project.
+This also works from a convention plugin. Prefer applying such a convention plugin in the `build.gradle.kts` of each
+module project. Dependencies of individual component types (e.g. a database library for every `db` component) belong
+in [component plugins](/using-plugins#source-set-layout) instead.
 
 :::note
 The standard `main` and `test` configurations (e.g. `implementation`, `testImplementation`) are reused for shared
@@ -286,9 +287,9 @@ source set of the module project. Do not put code into these two source sets; us
 
 ### Restrictions
 
-- Component plugins cannot be configured in the source set layout because Gradle plugins can only be applied to
-  projects. Configure the JVM and convention plugins on the module projects instead.
-- `disableQualifiedArchiveBaseName()` is also invalid in the source set layout: components produce no archives of
+- Component plugins are applied to the module project, since Gradle plugins can only be applied to projects — see
+  [Using Plugins](/using-plugins#source-set-layout). They cannot replace the JVM plugin of the module project.
+- `disableQualifiedArchiveBaseName()` is invalid in the source set layout: components produce no archives of
   their own, so component-qualified archive names do not apply.
 
 ## Component dependencies in build scripts

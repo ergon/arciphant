@@ -7,11 +7,9 @@ import ch.ergon.arciphant.core.model.DependencyType.API
 import ch.ergon.arciphant.core.model.DependencyType.IMPLEMENTATION
 import ch.ergon.arciphant.core.model.DomainModule
 import ch.ergon.arciphant.core.model.LibraryModule
-import ch.ergon.arciphant.core.model.Plugin
 import ch.ergon.arciphant.util.arciphantError
 import org.gradle.api.Project
 import org.gradle.jvm.tasks.Jar
-import org.gradle.kotlin.dsl.apply
 
 internal class ProjectLayoutConfigurer(
     settings: GlobalSettings,
@@ -64,8 +62,6 @@ internal class ProjectLayoutConfigurer(
 
         configureArchiveBaseName(componentProject)
     }
-
-    private fun Plugin.applyTo(project: Project) = project.apply(plugin = id)
 
     private fun Project.addDependency(type: DependencyType, path: GradleProjectPath) {
         addMainDependency(type, path)

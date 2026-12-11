@@ -22,13 +22,13 @@ arciphant {
     val commonModuleTemplate = template()
         .createComponent(name = "api") // the module's public contract, usable from other modules
         .createComponent(name = "domain", apiDependencies = setOf("api"))
-        .createComponent(name = "db", dependencies = setOf("domain"))
-        .createComponent(name = "webApi")
-        .createComponent(name = "web", dependencies = setOf("webApi", "domain"))
+        .createComponent(name = "db", plugin = "jooq-component", dependencies = setOf("domain"))
+        .createComponent(name = "webApi", plugin = "spring-web-component")
+        .createComponent(name = "web", plugin = "spring-web-component", dependencies = setOf("webApi", "domain"))
 
     val moduleWithFilestoreTemplate = template()
         .extends(commonModuleTemplate)
-        .createComponent(name = "filestore", dependencies = setOf("domain"))
+        .createComponent(name = "filestore", plugin = "minio-component", dependencies = setOf("domain"))
 
     library(name = "shared", template = moduleWithFilestoreTemplate)
 

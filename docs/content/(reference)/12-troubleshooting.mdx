@@ -37,7 +37,7 @@ See [Setup](/setup#prerequisites).
 provided by a build included via `includeBuild` in `pluginManagement`.
 
 Gradle only resolves plugins from included builds when at least one plugin is referenced in the settings `plugins`
-block. This affects the project layout, where Arciphant applies the plugins registered in the DSL programmatically.
+block. This affects the plugins registered in the DSL, which Arciphant applies programmatically.
 Add one of the convention plugins with `apply false` to `settings.gradle.kts` — see
 [Use includeBuild instead of buildSrc](/using-plugins#use-includebuild-instead-of-buildsrc).
 
@@ -104,14 +104,14 @@ single `extendComponent` with all additional `dependencies` and `apiDependencies
 **Symptom**:
 
 ```text
-Arciphant configuration error: 'plugin' cannot be configured for component layout 'SOURCE_SET'
+Arciphant configuration error: 'friendDependencies' cannot be configured for component layout 'PROJECT'
 ```
 
 Some options only make sense in one of the two [component layouts](/component-layouts) and are rejected in the other
 rather than silently ignored:
 
-- `plugin` (on components and bundles) is only available in the **project** layout — see
-  [Source set layout restrictions](/component-layouts#restrictions).
+- `friendDependencies` are only available in the **source set** layout — see
+  [Friend dependencies](/component-layouts#friend-dependencies).
 - `withTestSourceSet`, `withTestFixturesSourceSet`, `testSourceSetName` and `testFixturesSourceSetName` are only
   available in the **source set** layout.
 - `disableQualifiedArchiveBaseName()` is only available in the **project** layout.

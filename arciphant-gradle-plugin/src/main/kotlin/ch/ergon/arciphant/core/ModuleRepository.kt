@@ -88,7 +88,7 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
                 PROJECT.verifyConfigNotPresent(this.friendDependencies, "friendDependencies")
             }
             SOURCE_SET -> {
-                SOURCE_SET.verifyConfigNotPresent(this::plugin)
+                // no forbidden config
             }
         }
     }
@@ -100,18 +100,7 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
             reference = reference(),
             plugin = plugin?.let { Plugin(it) },
             includes = includes.ifEmpty { dsl.functionalModules }.map { it.reference() }.toSet()
-        ).also { it.validate() }
-    }
-
-    private fun BundleModule.validate() {
-        when (dsl.componentLayout) {
-            PROJECT -> {
-                // no forbidden config
-            }
-            SOURCE_SET -> {
-                SOURCE_SET.verifyConfigNotPresent(this::plugin)
-            }
-        }
+        )
     }
 
     private fun ModuleBuilder.reference() = ModuleReference(

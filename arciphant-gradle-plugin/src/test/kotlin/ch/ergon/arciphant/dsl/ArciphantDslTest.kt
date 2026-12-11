@@ -318,17 +318,15 @@ class ArciphantDslTest {
     inner class SourceSetConfigurationTest {
 
         @Test
-        fun `it should reject 'plugin' for source set layout`() {
+        fun `it should accept 'plugin' for source set layout`() {
             with(dsl) {
                 sourceSetComponentLayout()
-                module(name = "module").createComponent(name = "domain", plugin = "java-library")
+                module(name = "module").createComponent(name = "domain", plugin = "domain-plugin")
             }
 
-            val exception = assertThrows<IllegalArgumentException> { moduleRepository.load() }
+            val component = moduleRepository.loadSingleComponent()
 
-            assertThat(exception.message).isEqualTo(
-                "Arciphant configuration error: 'plugin' cannot be configured for component layout 'SOURCE_SET'"
-            )
+            assertThat(component.plugin).isEqualTo(Plugin("domain-plugin"))
         }
 
         @ParameterizedTest
@@ -394,18 +392,16 @@ class ArciphantDslTest {
         }
 
         @Test
-        fun `it should reject 'plugin' for bundles in source set layout`() {
+        fun `it should accept 'plugin' for bundles in source set layout`() {
             with(dsl) {
                 sourceSetComponentLayout()
                 module(name = "module").createComponent(name = "domain")
-                bundle(name = "app", plugin = "java-library")
+                bundle(name = "app", plugin = "bundle-plugin")
             }
 
-            val exception = assertThrows<IllegalArgumentException> { moduleRepository.load() }
+            val bundle = moduleRepository.load().filterIsInstance<BundleModule>().single()
 
-            assertThat(exception.message).isEqualTo(
-                "Arciphant configuration error: 'plugin' cannot be configured for component layout 'SOURCE_SET'"
-            )
+            assertThat(bundle.plugin).isEqualTo(Plugin("bundle-plugin"))
         }
     }
 

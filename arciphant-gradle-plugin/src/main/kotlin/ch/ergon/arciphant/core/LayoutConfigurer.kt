@@ -1,6 +1,7 @@
 package ch.ergon.arciphant.core
 
 import ch.ergon.arciphant.core.model.Module
+import ch.ergon.arciphant.core.model.Plugin
 import org.gradle.api.Project
 
 /**
@@ -38,3 +39,5 @@ internal abstract class LayoutConfigurer(projectConfigs: List<GradleProjectConfi
 
     protected abstract fun doConfigure(project: Project, config: GradleProjectConfig)
 }
+
+internal fun Plugin.applyTo(project: Project) = project.pluginManager.apply(id)

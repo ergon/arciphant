@@ -9,9 +9,12 @@ import ch.ergon.arciphant.core.GradleProjectPath
 import ch.ergon.arciphant.core.model.BundleModule
 import ch.ergon.arciphant.core.model.Component
 import ch.ergon.arciphant.core.model.ComponentReference
+import ch.ergon.arciphant.core.model.Dependency
+import ch.ergon.arciphant.core.model.DependencyType
 import ch.ergon.arciphant.core.model.DomainModule
 import ch.ergon.arciphant.core.model.FunctionalModule
 import ch.ergon.arciphant.core.model.ModuleReference
+import ch.ergon.arciphant.core.model.Plugin
 import ch.ergon.arciphant.core.model.component
 import ch.ergon.arciphant.core.sourceset.CustomizeAllComponentsExtension.Companion.CUSTOMIZE_ALL_COMPONENTS_EXTENSION_NAME
 import ch.ergon.arciphant.core.sourceset.CustomizeSingleComponentExtension.Companion.CUSTOMIZE_COMPONENT_EXTENSION_NAME
@@ -228,6 +231,128 @@ class SourceSetLayoutConfigurerTest {
             project.pluginManager.apply("java-library")
 
             assertThat(project.sourceSets().names).contains("domain")
+        }
+    }
+
+    @Nested
+    inner class PluginTest {
+
+        @Test
+        fun `it should apply the component plugins to the module project`() {
+            val project = javaProject()
+            val module = domainModule(
+                component(reference = ComponentReference("domain"), plugin = Plugin(id = "jacoco")),
+                component(reference = ComponentReference("db"), plugin = Plugin(id = "idea")),
+                component(reference = ComponentReference("api")),
+            )
+
+            project.applyModuleConfig(module, settings())
+
+            assertThat(project.pluginManager.hasPlugin("jacoco")).isTrue()
+            assertThat(project.pluginManager.hasPlugin("idea")).isTrue()
+        }
+
+        @Test
+        fun `it should apply a plugin registered by several components once`() {
+            val project = javaProject()
+            val module = domainModule(
+                component(reference = ComponentReference("domain"), plugin = Plugin(id = "jacoco")),
+                component(reference = ComponentReference("db"), plugin = Plugin(id = "jacoco")),
+            )
+
+            project.applyModuleConfig(module, settings())
+
+            assertThat(project.pluginManager.hasPlugin("jacoco")).isTrue()
+        }
+
+        @Test
+        fun `it should apply the component plugins after the component configuration`() {
+            val project = javaProject()
+            val module = domainModule(
+                component(reference = ComponentReference("api")),
+                component(
+                    reference = ComponentReference("domain"),
+                    plugin = Plugin(id = "jacoco"),
+                    dependsOn = setOf(Dependency(ComponentReference("api"), DependencyType.IMPLEMENTATION)),
+                ),
+            )
+            var configurationsSeenByPlugin = emptySet<String>()
+            project.pluginManager.withPlugin("jacoco") {
+                configurationsSeenByPlugin = project.configurations.names.toSet()
+            }
+
+            project.applyModuleConfig(module, settings())
+
+            assertThat(configurationsSeenByPlugin).contains("domainImplementation", "apiImplementation", "domainTestFixturesImplementation")
+            assertThat(project.configurations.getByName("domainImplementation").extendsFrom)
+                .contains(project.configurations.getByName("apiApi"))
+            assertThat(project.extensions.findByName(CUSTOMIZE_COMPONENT_EXTENSION_NAME)).isNotNull()
+        }
+
+        @Test
+        fun `it should defer the component plugins until a JVM plugin is applied`() {
+            val project = ProjectBuilder.builder().withName("module")
+                .withParent(ProjectBuilder.builder().withName("root").build()).build()
+            val module = domainModule(
+                component(reference = ComponentReference("domain"), plugin = Plugin(id = "jacoco")),
+            )
+
+            project.applyModuleConfig(module, settings())
+
+            assertThat(project.pluginManager.hasPlugin("jacoco")).isFalse()
+
+            project.pluginManager.apply("java-library")
+
+            assertThat(project.pluginManager.hasPlugin("jacoco")).isTrue()
+        }
+
+        @Test
+        fun `it should defer the bundle plugin until a JVM plugin is applied`() {
+            val project = ProjectBuilder.builder().withName("bundle")
+                .withParent(ProjectBuilder.builder().withName("root").build()).build()
+            val bundle = BundleModule(
+                reference = ModuleReference(name = "bundle"),
+                plugin = Plugin(id = "jacoco"),
+                includes = emptySet(),
+            )
+
+            SourceSetLayoutConfigurer(
+                settings(),
+                listOf(GradleBundleModuleProjectConfig(GradleProjectPath.of(listOf("bundle")), bundle)),
+            ).configure(project)
+
+            assertThat(project.pluginManager.hasPlugin("jacoco")).isFalse()
+
+            project.pluginManager.apply("java-library")
+
+            assertThat(project.pluginManager.hasPlugin("jacoco")).isTrue()
+        }
+
+        @Test
+        fun `it should apply the bundle plugin after the bundle dependencies`() {
+            val root = ProjectBuilder.builder().withName("root").build()
+            javaProject(name = "module", root = root)
+            val project = javaProject(name = "bundle", root = root)
+            val module = domainModule(component(ComponentReference("domain")))
+            val bundle = BundleModule(
+                reference = ModuleReference(name = "bundle"),
+                plugin = Plugin(id = "jacoco"),
+                includes = setOf(module.reference),
+            )
+            var dependenciesSeenByPlugin = emptyList<String>()
+            project.pluginManager.withPlugin("jacoco") {
+                dependenciesSeenByPlugin = project.configurations.getByName("implementation").dependencies.map { it.name }
+            }
+
+            SourceSetLayoutConfigurer(
+                settings(),
+                listOf(
+                    GradleFunctionalModuleProjectConfig(GradleProjectPath.of(listOf("module")), module),
+                    GradleBundleModuleProjectConfig(GradleProjectPath.of(listOf("bundle")), bundle),
+                ),
+            ).configure(project)
+
+            assertThat(dependenciesSeenByPlugin).isNotEmpty()
         }
     }
 

@@ -19,12 +19,6 @@ dependencies {
     "testRuntimeOnly"(lib("junit-platform-launcher"))
     // webflux is required to use WebTestClient
     "testRuntimeOnly"(lib("spring-boot-starter-webflux"))
-
-    "dbImplementation"(lib("jooq"))
-    "webImplementation"(lib("spring-boot-starter-web"))
-    "webApiImplementation"(lib("spring-boot-starter-web"))
-    "webTestFixturesImplementation"(lib("spring-boot-starter-web"))
-    "webApiTestFixturesImplementation"(lib("spring-boot-starter-web"))
 }
 
 tasks.withType<Test>().configureEach {

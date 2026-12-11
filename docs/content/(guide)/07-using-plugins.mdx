@@ -6,14 +6,6 @@ sidebar:
   label: Using Plugins
 ---
 
-:::info[Project layout only]
-Gradle plugins can only be applied to projects, so registering them in the Arciphant DSL works only in the
-[project layout](/component-layouts), where every component and bundle is its own Gradle project — everything on this
-page applies to that layout. In the source set layout, convention plugins are applied in the `build.gradle.kts` of each
-module or bundle project instead and configure the components via
-[shared dependency configurations](/component-layouts#shared-dependency-configurations).
-:::
-
 ## Component plugins
 
 The real power of Arciphant comes into play when you use it in combination with convention plugins that configure your
@@ -50,8 +42,9 @@ dependencies {
 ```
 
 You can register these plugins for the components in Arciphant and they will be applied to every component project
-created from the template — the architecture-specific Gradle setup is written once per component _type_, not once per
-component:
+created from the template (in the source set layout, to the module project instead — see
+[Source set layout](#source-set-layout)) — the architecture-specific Gradle setup is written once per component _type_,
+not once per component:
 
 ```kotlin settings.gradle.kts
 template()
@@ -71,6 +64,49 @@ packaging concerns — e.g. a convention plugin that applies Spring Boot and con
 ```kotlin settings.gradle.kts
 bundle(name = "online-learning-platform", plugin = "spring-boot-bundle-module")
 ```
+
+## Source set layout
+
+In the [source set layout](/component-layouts#source-set-layout), components are source sets of the module project, and
+Gradle plugins can only be applied to projects. A plugin registered for a component is therefore applied to the
+**module project** containing the component:
+
+```kotlin settings.gradle.kts
+arciphant {
+    sourceSetComponentLayout()
+
+    val db = template()
+        .createComponent(name = "db", plugin = "jooq-component", dependencies = setOf("domain"))
+
+    module(name = "orders", templates = setOf(domain, db))
+    module(name = "reporting", templates = setOf(domain)) // no 'db' component, so 'jooq-component' is not applied
+}
+```
+
+This lets modules with different sets of components share one convention plugin per component type, instead of one
+module plugin per combination of components.
+
+- The component plugins are applied once the module project has a JVM plugin, right after Arciphant has created the
+  component source sets and their dependencies. A component plugin can therefore configure the component through its
+  configurations (e.g. `dbImplementation`) or the [`customizeComponent`](/component-layouts#customizing-source-directories)
+  extension, but it cannot apply the JVM plugin itself: keep applying it in the `build.gradle.kts` of every module
+  project, e.g. through a common module convention plugin.
+- Gradle applies a plugin only once per project. If several components of a module register the same plugin, it is
+  applied once and must configure all of these components itself.
+
+```kotlin build-logic/src/main/kotlin/jooq-component.gradle.kts
+// no 'plugins' block: the JVM plugin has already been applied to the module project
+dependencies {
+    "dbImplementation"("org.jooq:jooq:3.20.5")
+}
+```
+
+A [bundle plugin](#bundle-plugins) is applied at the same point in time, right after Arciphant has added the bundle
+dependencies — so it cannot apply the JVM plugin of the bundle project either.
+
+For complete, working component plugins in the source set layout see the
+<a href="https://github.com/ergon/arciphant/tree/main/arciphant-source-set-demo/build-logic" target="_blank" rel="noreferrer">`build-logic`
+of the source set demo project</a>.
 
 ## Use `includeBuild` instead of `buildSrc`
 

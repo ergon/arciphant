@@ -102,7 +102,7 @@ Creates a [bundle module](/declare-structure#bundle-modules) that depends on the
     plugin: {
       type: "String?",
       description:
-        "Project layout only. Id of a convention plugin applied to the bundle project — see Bundle plugins.",
+        "Id of a convention plugin applied to the bundle project — see Bundle plugins.",
     },
     includes: {
       type: "Set<ModuleBuilder>",
@@ -142,7 +142,7 @@ createComponent(
     plugin: {
       type: "String?",
       description:
-        "Project layout only. Id of a convention plugin applied to the component project — see Using Plugins.",
+        "Id of a convention plugin applied to the component project — in the source set layout, to the module project containing the component. See Using Plugins.",
     },
     dependencies: {
       type: "Set<String>",
