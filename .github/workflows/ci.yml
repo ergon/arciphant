@@ -60,6 +60,7 @@ jobs:
         run: |
           ./gradlew --no-daemon -p examples/source-set-customization clean build
           ./gradlew --no-daemon -p examples/test-source-set-configuration clean build
+          ./gradlew --no-daemon -p examples/friend-dependencies clean build
 
   docs:
     uses: ./.github/workflows/build-docs.yml

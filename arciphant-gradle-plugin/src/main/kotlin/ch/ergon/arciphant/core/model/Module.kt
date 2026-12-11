@@ -34,7 +34,15 @@ internal data class Component(
     val withTestFixturesSourceSet: Boolean?,
 )
 
-internal data class Dependency(val component: ComponentReference, val type: DependencyType)
+/**
+ * [friend] dependencies additionally make the `internal` declarations of the target component visible to the dependent
+ * component (Kotlin only, source set layout only).
+ */
+internal data class Dependency(
+    val component: ComponentReference,
+    val type: DependencyType,
+    val friend: Boolean = false,
+)
 
 internal enum class DependencyType(val configurationName: String) {
     IMPLEMENTATION("implementation"),

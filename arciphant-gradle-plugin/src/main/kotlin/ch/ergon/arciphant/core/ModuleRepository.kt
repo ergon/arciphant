@@ -85,12 +85,15 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
             PROJECT -> {
                 PROJECT.verifyConfigNotPresent(this::withTestSourceSet)
                 PROJECT.verifyConfigNotPresent(this::withTestFixturesSourceSet)
+                PROJECT.verifyConfigNotPresent(this.friendDependencies, "friendDependencies")
             }
             SOURCE_SET -> {
                 SOURCE_SET.verifyConfigNotPresent(this::plugin)
             }
         }
     }
+
+    private val Component.friendDependencies get() = dependsOn.filter { it.friend }.ifEmpty { null }
 
     private fun BundleModuleBuilder.createBundleModule(): BundleModule {
         return BundleModule(

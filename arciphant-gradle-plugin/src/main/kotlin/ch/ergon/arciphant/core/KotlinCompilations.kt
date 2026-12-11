@@ -9,6 +9,41 @@ import org.gradle.plugins.ide.idea.model.IdeaModel
 import java.io.File
 
 /**
+ * The Kotlin compilation associations of the source sets of one project: an associated source set may access the
+ * `internal` declarations of the source sets it is associated with (directly or transitively).
+ *
+ * Besides associating the Kotlin compilations, the associations are recorded, so that the friend paths for building
+ * with IntelliJ IDEA can be derived from them (see [addIntellijBuildFriendPaths]).
+ */
+internal class KotlinAssociations(private val project: Project) {
+
+    private val associations = mutableMapOf<SourceSet, MutableSet<SourceSet>>()
+
+    fun associate(sourceSet: SourceSet, dependency: SourceSet) {
+        val isFirstAssociation = sourceSet !in associations
+        associations.getOrPut(sourceSet) { linkedSetOf() }.add(dependency)
+        project.associateKotlinCompilations(sourceSet, dependency)
+        if (isFirstAssociation) {
+            // evaluated lazily, so that associations added later are reflected as well
+            project.addIntellijBuildFriendPaths(sourceSet) { friendsOf(sourceSet) }
+        }
+    }
+
+    /**
+     * All source sets (direct and transitive) whose `internal` declarations are visible to [sourceSet].
+     */
+    fun friendsOf(sourceSet: SourceSet): List<SourceSet> {
+        val friends = linkedSetOf<SourceSet>()
+        val pending = ArrayDeque(associations[sourceSet].orEmpty())
+        while (pending.isNotEmpty()) {
+            val friend = pending.removeFirst()
+            if (friend != sourceSet && friends.add(friend)) pending.addAll(associations[friend].orEmpty())
+        }
+        return friends.toList()
+    }
+}
+
+/**
  * Associates the Kotlin compilations of two source sets, which is the Kotlin equivalent of the classpath association
  * done for the java source sets. Reflection is required because the Kotlin Gradle Plugin is not on the compile
  * classpath of this plugin: depending on it would force a Kotlin plugin version on every consumer.
@@ -17,7 +52,7 @@ import java.io.File
  * (it applies 'java' itself, which triggers the arciphant config), in which case the compilations for them are only
  * created later during the Kotlin plugin application.
  */
-internal fun Project.associateKotlinCompilations(sourceSet: SourceSet, dependency: SourceSet) {
+private fun Project.associateKotlinCompilations(sourceSet: SourceSet, dependency: SourceSet) {
     pluginManager.withPlugin(KOTLIN_JVM) {
         try {
             val compilations = kotlinCompilations()
@@ -48,17 +83,17 @@ internal fun Project.associateKotlinCompilations(sourceSet: SourceSet, dependenc
  * but only during an IntelliJ sync (system property `idea.sync.active`): in a regular Gradle build, it would replace the
  * friend paths computed by the Kotlin Gradle plugin.
  *
- * In contrast to the Gradle friend paths, the associations are not transitive here, so [friends] must contain all
+ * In contrast to the Gradle friend paths, the associations are not transitive here, so [friends] must return all
  * source sets (direct and transitive) whose internals are visible to [sourceSet].
  */
-internal fun Project.addIntellijBuildFriendPaths(sourceSet: SourceSet, friends: List<SourceSet>) {
+private fun Project.addIntellijBuildFriendPaths(sourceSet: SourceSet, friends: () -> List<SourceSet>) {
     pluginManager.withPlugin(KOTLIN_JVM) {
         val isIntellijSync = providers.systemProperty(IDEA_SYNC_ACTIVE_PROPERTY).map { it.toBoolean() }.getOrElse(false)
         if (!isIntellijSync) return@withPlugin
 
         val compileTaskName = sourceSet.getCompileTaskName("kotlin")
         val friendPathsArgument = provider {
-            val friendDirs = friends.flatMap { intellijOutputDirs(it) }.distinct()
+            val friendDirs = friends().flatMap { intellijOutputDirs(it) }.distinct()
             listOf("-Xfriend-paths=" + friendDirs.joinToString(",") { it.absolutePath })
         }
         // lazy lookup, because the Kotlin compile tasks may not be registered yet (see above)

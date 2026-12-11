@@ -125,6 +125,7 @@ createComponent(
     plugin: String? = null,
     dependencies: Set<String> = emptySet(),
     apiDependencies: Set<String> = emptySet(),
+    friendDependencies: Set<String> = emptySet(),
     withTestSourceSet: Boolean? = null,
     withTestFixturesSourceSet: Boolean? = null,
 )
@@ -155,6 +156,12 @@ createComponent(
       description:
         "Names of components of the same module this component gets an api (transitive) dependency on. A component listed here does not need to be repeated in dependencies.",
     },
+    friendDependencies: {
+      type: "Set<String>",
+      default: "emptySet()",
+      description:
+        "Source set layout only. Names of components of the same module this component gets an implementation dependency on, with access to their Kotlin internal declarations. See Friend dependencies in Component layouts.",
+    },
     withTestSourceSet: {
       type: "Boolean?",
       default: "global setting",
@@ -181,6 +188,7 @@ extendComponent(
     name: String,
     dependencies: Set<String> = emptySet(),
     apiDependencies: Set<String> = emptySet(),
+    friendDependencies: Set<String> = emptySet(),
 )
 ```
 

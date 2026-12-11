@@ -3,6 +3,7 @@ package ch.ergon.arciphant.core
 import org.assertj.core.api.Assertions.assertThat
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -566,6 +567,133 @@ class ArciphantSettingsPluginTest {
             .isEqualTo(TaskOutcome.SUCCESS)
         assertThat(result.task(":module:compileApplicationTestFixturesKotlin")?.outcome)
             .isEqualTo(TaskOutcome.SUCCESS)
+    }
+
+    @Nested
+    inner class FriendDependenciesTest {
+
+        private fun setUpFriendProject(dependencyParameter: String) {
+            settingsFileWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                module("module")
+                    .createComponent("domain")
+                    .createComponent("application", $dependencyParameter = setOf("domain"))
+                """
+            )
+            buildFile.write(
+                """
+                plugins {
+                    kotlin("jvm") version "2.2.0" apply false
+                }
+
+                allprojects {
+                    pluginManager.apply("org.jetbrains.kotlin.jvm")
+                    pluginManager.apply("java-library")
+                    repositories { mavenCentral() }
+                }
+                """
+            )
+            projectFolder.resolve("module/src/domain/kotlin/example/domain/Domain.kt").write(
+                """
+                package example.domain
+
+                internal class Domain
+                """
+            )
+            projectFolder.resolve("module/src/domainTestFixtures/kotlin/example/domain/DomainFixtures.kt").write(
+                """
+                package example.domain
+
+                internal fun createDomain() = Domain()
+                """
+            )
+            projectFolder.resolve("module/src/application/kotlin/example/application/Application.kt").write(
+                """
+                package example.application
+
+                import example.domain.Domain
+
+                class Application {
+                    internal val domain = Domain()
+                }
+                """
+            )
+            projectFolder.resolve("module/src/applicationTestFixtures/kotlin/example/application/ApplicationFixtures.kt")
+                .write(
+                    """
+                    package example.application
+
+                    import example.domain.createDomain
+
+                    internal fun createApplicationDomain() = createDomain()
+                    """
+                )
+            projectFolder.resolve("module/src/applicationTest/kotlin/example/application/ApplicationTest.kt").write(
+                """
+                package example.application
+
+                import example.domain.Domain
+
+                class ApplicationTest {
+                    internal fun domain(): Domain = createApplicationDomain()
+                }
+                """
+            )
+        }
+
+        @Test
+        fun `it should give access to internal declarations of friend components`() {
+            setUpFriendProject("friendDependencies")
+
+            val result = gradleRunner.withArguments(":module:compileApplicationTestKotlin").build()
+
+            assertThat(result.task(":module:compileApplicationKotlin")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+            assertThat(result.task(":module:compileApplicationTestFixturesKotlin")?.outcome)
+                .isEqualTo(TaskOutcome.SUCCESS)
+            assertThat(result.task(":module:compileApplicationTestKotlin")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
+        fun `it should not give access to internal declarations of regular dependencies`() {
+            setUpFriendProject("dependencies")
+
+            val result = gradleRunner.withArguments(":module:compileApplicationKotlin").buildAndFail()
+
+            assertThat(result.task(":module:compileApplicationKotlin")?.outcome).isEqualTo(TaskOutcome.FAILED)
+            assertThat(result.output).contains("Cannot access 'class Domain : Any': it is internal")
+        }
+
+        @Test
+        fun `it should add friend paths of friend components for IntelliJ builds`() {
+            setUpFriendProject("friendDependencies")
+            projectFolder.resolve("module/build.gradle.kts").write(
+                """
+                tasks.register("printFreeCompilerArgs") {
+                    val args = provider {
+                        listOf("compileApplicationKotlin", "compileApplicationTestKotlin").associateWith {
+                            (tasks.getByName(it) as org.jetbrains.kotlin.gradle.tasks.KotlinCompile)
+                                .compilerOptions.freeCompilerArgs.get()
+                        }
+                    }
+                    doLast { args.get().forEach { (task, args) -> println("${'$'}task: ${'$'}args") } }
+                }
+                """
+            )
+
+            val result = gradleRunner.withArguments(":module:printFreeCompilerArgs", "-Didea.sync.active=true").build()
+
+            val moduleFolder = projectFolder.resolve("module").canonicalPath
+            val applicationArgs = result.output.lines().single { it.startsWith("compileApplicationKotlin: ") }
+            assertThat(applicationArgs).contains("-Xfriend-paths=").contains("$moduleFolder/out/domain/classes")
+            val testArgs = result.output.lines().single { it.startsWith("compileApplicationTestKotlin: ") }
+            assertThat(testArgs).contains(
+                "$moduleFolder/out/applicationTestFixtures/classes",
+                "$moduleFolder/out/application/classes",
+                "$moduleFolder/out/domain/classes",
+            )
+        }
     }
 
     @Test

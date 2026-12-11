@@ -161,6 +161,40 @@ The component parameters override the global flags.
 Source-set settings and component source-set options are rejected in the project layout rather than being silently
 ignored.
 
+### Friend dependencies
+
+In Kotlin, `internal` declarations are only visible within the same compilation, which is a single source set in this
+layout. A test source set may access the internals of its production source set, though. The same can be enabled
+between components with `friendDependencies`:
+
+```kotlin settings.gradle.kts
+arciphant {
+    sourceSetComponentLayout()
+
+    module(name = "billing")
+        .createComponent(name = "domain")
+        .createComponent(name = "application", friendDependencies = setOf("domain"))
+}
+```
+
+A friend dependency is an implementation dependency, and the component may additionally access the `internal`
+declarations of the friend component (to make it an api dependency as well, list the component in `apiDependencies`
+too). Under the hood, Arciphant associates the Kotlin compilations of the two source sets (and of their test fixtures
+source sets, if both components have one). This has a few consequences:
+
+- The association is transitive: the test fixtures and test source sets of the component see the internals of the
+  friend as well, and so does a component that is a friend of the component.
+- The Kotlin Gradle plugin adds the dependencies of the friend component to the component's compile classpath, like
+  it does for a test source set and its production source set.
+- `internal` declarations are a Kotlin feature; for Java sources, a friend dependency is a plain implementation
+  dependency.
+
+Friend dependencies are rejected in the project layout: IntelliJ IDEA only considers associated compilations of the
+same Gradle project, so the editor would report errors for code that the Gradle build accepts.
+
+The example <a href="https://github.com/ergon/arciphant/tree/main/examples/friend-dependencies" target="_blank" rel="noreferrer">examples/friend-dependencies</a>
+shows friend dependencies in a complete build.
+
 ### Customizing source directories
 
 The component source sets can be customized per module project — in its `build.gradle.kts` or in a

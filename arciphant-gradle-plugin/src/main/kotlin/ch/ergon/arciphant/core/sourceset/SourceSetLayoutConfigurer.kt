@@ -68,8 +68,9 @@ internal class SourceSetLayoutConfigurer(
     }
 
     private fun GradleFunctionalModuleProjectConfig.applyFunctionalModuleConfig(moduleProject: Project) {
+        val kotlinAssociations = KotlinAssociations(moduleProject)
         val sourceSetsByComponent = module.components.associateWith { component ->
-            SourceSetFactory(moduleProject).createComponent(
+            SourceSetFactory(moduleProject, kotlinAssociations).createComponent(
                 name = component.reference.name,
                 settings = sourceSetComponentSettings,
                 withTestSourceSet = component.withTestSourceSet,
@@ -102,6 +103,9 @@ internal class SourceSetLayoutConfigurer(
                     sourceSet = sourceSets.production,
                     dependency = target.value.production
                 )
+                if (dependency.friend) {
+                    associateFriend(kotlinAssociations, sourceSets, target.value)
+                }
             }
 
             if (module is DomainModule) {
@@ -118,6 +122,23 @@ internal class SourceSetLayoutConfigurer(
                         }
                 }
             }
+        }
+    }
+
+    /**
+     * Makes the `internal` declarations of the [friend] component visible to the given component. Like the
+     * dependency itself (see [SourceSetDependencyFactory.addSourceSetDependency]), the association is mirrored
+     * between the test fixtures source sets if both components have one. The test source set sees the internals of
+     * the friend as well, since Kotlin associations are transitive (test → test fixtures → production → friend).
+     */
+    private fun associateFriend(
+        kotlinAssociations: KotlinAssociations,
+        sourceSets: ComponentSourceSets,
+        friend: ComponentSourceSets,
+    ) {
+        kotlinAssociations.associate(sourceSets.production, friend.production)
+        if (sourceSets.testFixtures != null && friend.testFixtures != null) {
+            kotlinAssociations.associate(sourceSets.testFixtures, friend.testFixtures)
         }
     }
 

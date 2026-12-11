@@ -258,6 +258,43 @@ class ArciphantDslTest {
         }
 
         @Test
+        fun `it should map friend dependencies to implementation dependencies with friend flag`() {
+            with(dsl) {
+                sourceSetComponentLayout()
+                module(name = "module")
+                    .createComponent(
+                        name = sourceComponent,
+                        apiDependencies = setOf(targetComponent3a),
+                        friendDependencies = setOf(targetComponent3a, targetComponent3b),
+                    )
+            }
+
+            val component = moduleRepository.loadSingleComponent()
+
+            assertThat(component.dependsOn).containsExactlyInAnyOrder(
+                Dependency(component = ComponentReference(targetComponent3a), type = API),
+                Dependency(component = ComponentReference(targetComponent3a), type = IMPLEMENTATION, friend = true),
+                Dependency(component = ComponentReference(targetComponent3b), type = IMPLEMENTATION, friend = true),
+            )
+        }
+
+        @Test
+        fun `it should add friend dependencies when extending a component`() {
+            with(dsl) {
+                sourceSetComponentLayout()
+                val template = template().createComponent(name = sourceComponent)
+                module(name = "module", template = template)
+                    .extendComponent(name = sourceComponent, friendDependencies = setOf(targetComponent2))
+            }
+
+            val component = moduleRepository.loadSingleComponent()
+
+            assertThat(component.dependsOn).containsExactly(
+                Dependency(component = ComponentReference(targetComponent2), type = IMPLEMENTATION, friend = true),
+            )
+        }
+
+        @Test
         fun `it should merge dependencies`() {
             with(dsl) {
                 val template1 = template()
@@ -305,6 +342,21 @@ class ArciphantDslTest {
 
             assertThat(exception.message).isEqualTo(
                 "Arciphant configuration error: 'withTestSourceSet' cannot be configured for component layout 'PROJECT'"
+            )
+        }
+
+        @Test
+        fun `it should reject 'friendDependencies' for project layout`() {
+            with(dsl) {
+                module(name = "module")
+                    .createComponent(name = "domain")
+                    .createComponent(name = "application", friendDependencies = setOf("domain"))
+            }
+
+            val exception = assertThrows<IllegalArgumentException> { moduleRepository.load() }
+
+            assertThat(exception.message).isEqualTo(
+                "Arciphant configuration error: 'friendDependencies' cannot be configured for component layout 'PROJECT'"
             )
         }
 

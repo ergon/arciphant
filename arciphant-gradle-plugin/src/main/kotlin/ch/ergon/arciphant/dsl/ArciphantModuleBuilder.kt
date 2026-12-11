@@ -27,14 +27,18 @@ class FunctionalModuleBuilder internal constructor(
 
     /**
      * [dependencies] become implementation dependencies of the component; [apiDependencies] become api
-     * dependencies, which are additionally exposed to the component's consumers. The two sets are separate —
-     * a component listed in [apiDependencies] does not need to be repeated in [dependencies].
+     * dependencies, which are additionally exposed to the component's consumers. The sets are separate —
+     * a component listed in [apiDependencies] or [friendDependencies] does not need to be repeated in [dependencies].
+     *
+     * [friendDependencies] become implementation dependencies, and the component may additionally access the Kotlin
+     * `internal` declarations of these components. Only supported in the source set component layout.
      */
     fun createComponent(
         name: String,
         plugin: String? = null,
         dependencies: Set<String> = emptySet(),
         apiDependencies: Set<String> = emptySet(),
+        friendDependencies: Set<String> = emptySet(),
         withTestSourceSet: Boolean? = null,
         withTestFixturesSourceSet: Boolean? = null,
     ): FunctionalModuleBuilder {
@@ -43,6 +47,7 @@ class FunctionalModuleBuilder internal constructor(
             plugin = plugin,
             apiDependencies = apiDependencies,
             implementationDependencies = dependencies,
+            friendDependencies = friendDependencies,
             withTestSourceSet = withTestSourceSet,
             withTestFixturesSourceSet = withTestFixturesSourceSet,
         )
@@ -53,11 +58,13 @@ class FunctionalModuleBuilder internal constructor(
         name: String,
         dependencies: Set<String> = emptySet(),
         apiDependencies: Set<String> = emptySet(),
+        friendDependencies: Set<String> = emptySet(),
     ): FunctionalModuleBuilder {
         componentsBuilder.doExtendComponent(
             name = name,
             apiDependencies = apiDependencies,
             implementationDependencies = dependencies,
+            friendDependencies = friendDependencies,
         )
         return this
     }
@@ -76,14 +83,18 @@ class ModuleTemplateBuilder internal constructor() {
 
     /**
      * [dependencies] become implementation dependencies of the component; [apiDependencies] become api
-     * dependencies, which are additionally exposed to the component's consumers. The two sets are separate —
-     * a component listed in [apiDependencies] does not need to be repeated in [dependencies].
+     * dependencies, which are additionally exposed to the component's consumers. The sets are separate —
+     * a component listed in [apiDependencies] or [friendDependencies] does not need to be repeated in [dependencies].
+     *
+     * [friendDependencies] become implementation dependencies, and the component may additionally access the Kotlin
+     * `internal` declarations of these components. Only supported in the source set component layout.
      */
     fun createComponent(
         name: String,
         plugin: String? = null,
         dependencies: Set<String> = emptySet(),
         apiDependencies: Set<String> = emptySet(),
+        friendDependencies: Set<String> = emptySet(),
         withTestSourceSet: Boolean? = null,
         withTestFixturesSourceSet: Boolean? = null,
     ): ModuleTemplateBuilder {
@@ -92,6 +103,7 @@ class ModuleTemplateBuilder internal constructor() {
             plugin = plugin,
             apiDependencies = apiDependencies,
             implementationDependencies = dependencies,
+            friendDependencies = friendDependencies,
             withTestSourceSet = withTestSourceSet,
             withTestFixturesSourceSet = withTestFixturesSourceSet,
         )
@@ -102,11 +114,13 @@ class ModuleTemplateBuilder internal constructor() {
         name: String,
         dependencies: Set<String> = emptySet(),
         apiDependencies: Set<String> = emptySet(),
+        friendDependencies: Set<String> = emptySet(),
     ): ModuleTemplateBuilder {
         componentsBuilder.doExtendComponent(
             name = name,
             apiDependencies = apiDependencies,
             implementationDependencies = dependencies,
+            friendDependencies = friendDependencies,
         )
         return this
     }
@@ -121,11 +135,12 @@ internal class ComponentsBuilder {
         plugin: String?,
         apiDependencies: Set<String>,
         implementationDependencies: Set<String>,
+        friendDependencies: Set<String>,
         withTestSourceSet: Boolean?,
         withTestFixturesSourceSet: Boolean?,
     ) {
         verifyName(name, "component")
-        val dependencies = mapDependencies(apiDependencies, implementationDependencies)
+        val dependencies = mapDependencies(apiDependencies, implementationDependencies, friendDependencies)
         components.add(
             Component(
                 reference = ComponentReference(name),
@@ -137,18 +152,28 @@ internal class ComponentsBuilder {
         )
     }
 
-    fun doExtendComponent(name: String, apiDependencies: Set<String>, implementationDependencies: Set<String>) {
-        val dependencies = mapDependencies(apiDependencies, implementationDependencies)
+    fun doExtendComponent(
+        name: String,
+        apiDependencies: Set<String>,
+        implementationDependencies: Set<String>,
+        friendDependencies: Set<String>,
+    ) {
+        val dependencies = mapDependencies(apiDependencies, implementationDependencies, friendDependencies)
         verify(componentDependencyOverrides.putIfAbsent(name, dependencies) == null) {
             "Component '$name' has already been extended in the current context."
         }
     }
 
-    private fun mapDependencies(apiDependencies: Set<String>, implementationDependencies: Set<String>) =
-        apiDependencies.toDependencies(API) + implementationDependencies.toDependencies(IMPLEMENTATION)
+    private fun mapDependencies(
+        apiDependencies: Set<String>,
+        implementationDependencies: Set<String>,
+        friendDependencies: Set<String>,
+    ) = apiDependencies.toDependencies(API) +
+            implementationDependencies.toDependencies(IMPLEMENTATION) +
+            friendDependencies.toDependencies(IMPLEMENTATION, friend = true)
 
-    private fun Set<String>.toDependencies(type: DependencyType) =
-        map { Dependency(ComponentReference(it), type) }.toSet()
+    private fun Set<String>.toDependencies(type: DependencyType, friend: Boolean = false) =
+        map { Dependency(ComponentReference(it), type, friend) }.toSet()
 }
 
 sealed class ModuleBuilder(internal val name: String, internal val basePath: String?)

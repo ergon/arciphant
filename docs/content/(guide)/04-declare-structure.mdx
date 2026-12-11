@@ -71,6 +71,10 @@ You probably noticed the two attributes for setting up dependencies between comp
 
 In the above example this means that _web_ and _db_ can access _domain_ thanks to the API dependency of _application_.
 
+The source set layout additionally supports `friendDependencies`, an implementation dependency that also gives access to
+the Kotlin `internal` declarations of the other component — see
+[Friend dependencies](/component-layouts#friend-dependencies).
+
 :::info[Transitive dependencies in Clean Architecture]
 Whether transitive dependencies (i.e. `apiDependencies`) are reasonable in a clean architecture or whether each ring (component) should only access the next inner ring is an interesting discussion.
 
@@ -234,7 +238,7 @@ module(name = "module-d", template = moduleWithFsTemplate)
     .extendComponent(name = "web", dependencies = setOf("ext-api"))
 ```
 
-`extendComponent` adds the given `dependencies` and/or `apiDependencies` to the already declared component. Everything
+`extendComponent` adds the given `dependencies`, `apiDependencies` and/or `friendDependencies` to the already declared component. Everything
 else (the registered plugin and the existing dependencies) remains untouched. It is also available on templates, so a
 template that `extends` another template can add dependencies to the inherited components as well.
 

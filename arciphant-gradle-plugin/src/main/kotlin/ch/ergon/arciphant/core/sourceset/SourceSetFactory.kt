@@ -4,8 +4,7 @@ import ch.ergon.arciphant.core.GradlePluginIds.IDEA
 import ch.ergon.arciphant.core.GradlePluginIds.JAVA
 import ch.ergon.arciphant.core.GradlePluginIds.KOTLIN_JVM
 import ch.ergon.arciphant.core.SourceSetComponentSettings
-import ch.ergon.arciphant.core.addIntellijBuildFriendPaths
-import ch.ergon.arciphant.core.associateKotlinCompilations
+import ch.ergon.arciphant.core.KotlinAssociations
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.plugins.JavaPlugin
@@ -14,7 +13,10 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.gradle.plugins.ide.idea.model.IdeaModel
 
-internal class SourceSetFactory(private val project: Project) {
+internal class SourceSetFactory(
+    private val project: Project,
+    private val kotlinAssociations: KotlinAssociations = KotlinAssociations(project),
+) {
 
     fun createComponent(
         name: String,
@@ -50,9 +52,6 @@ internal class SourceSetFactory(private val project: Project) {
         extendSharedConfigurations(production, testFixtures, test)
         attachToLifecycleTasks(production, testFixtures, test)
         markAsTestSources(testFixtures, test)
-
-        testFixtures?.let { project.addIntellijBuildFriendPaths(it, listOf(production)) }
-        test?.let { project.addIntellijBuildFriendPaths(it, listOfNotNull(testFixtures, production)) }
 
         return ComponentSourceSets(production, testFixtures, test)
     }
@@ -95,7 +94,7 @@ internal class SourceSetFactory(private val project: Project) {
         implementation.extendsFrom(dependency.implementationConfiguration())
         project.dependencies.add(implementation.name, dependency.output)
         extendRuntimeOnly(sourceSet, dependency)
-        project.associateKotlinCompilations(sourceSet, dependency)
+        kotlinAssociations.associate(sourceSet, dependency)
     }
 
     private fun registerTestTask(testSourceSet: SourceSet) {
@@ -141,7 +140,7 @@ internal class SourceSetFactory(private val project: Project) {
 
     /**
      * The lazy 'matching' lookup is required because the Kotlin compile tasks may not be registered yet when the
-     * Kotlin plugin callback fires (see [associateKotlinCompilations]).
+     * Kotlin plugin callback fires (see [KotlinAssociations]).
      */
     private fun attachToKotlinCompileTask(defaultSourceSetName: String, sourceSet: SourceSet) {
         project.pluginManager.withPlugin(KOTLIN_JVM) {
