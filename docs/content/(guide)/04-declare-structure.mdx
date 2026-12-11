@@ -261,6 +261,14 @@ module(name = "module-e", templates = setOf(moduleTemplate, messagingTemplate))
 Each component name may only be declared by one of the combined templates — combining templates that both declare a
 component of the same name is a configuration error.
 
+The same works for templates: a template can extend several other templates at once, and the same rule applies to their
+component names:
+
+```kotlin
+val moduleWithMessagingTemplate = template()
+    .extends(moduleTemplate, messagingTemplate)
+```
+
 Templates are optional, by the way: a module can also be declared without any template and consist solely of individual
 components:
 

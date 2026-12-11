@@ -76,8 +76,8 @@ class ModuleTemplateBuilder internal constructor() {
 
     internal val extends = mutableListOf<ModuleTemplateBuilder>()
 
-    fun extends(template: ModuleTemplateBuilder): ModuleTemplateBuilder {
-        extends.add(template)
+    fun extends(vararg templates: ModuleTemplateBuilder): ModuleTemplateBuilder {
+        extends.addAll(templates)
         return this
     }
 

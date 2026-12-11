@@ -202,10 +202,12 @@ configuration error.
 Available on templates only.
 
 ```kotlin
-extends(template: ModuleTemplateBuilder)
+extends(vararg templates: ModuleTemplateBuilder)
 ```
 
-Inherits all components of another template — see [Different shapes](/declare-structure#different-shapes).
+Inherits all components of one or more other templates — see [Different shapes](/declare-structure#different-shapes).
+Can be called repeatedly; all extended templates are combined. Each component name may only be declared by one of the
+extended templates.
 
 ## Dependencies in build scripts
 
