@@ -27,14 +27,14 @@ internal class GlobalSettingsRepository(private val dsl: ArciphantDsl) {
     private fun validateComponentLayoutSpecificSettings() {
         when (dsl.componentLayout) {
             PROJECT -> {
-                PROJECT.verifyConfig(dsl.withTestSourceSet, dsl::withTestSourceSet)
-                PROJECT.verifyConfig(dsl.withTestFixturesSourceSet, dsl::withTestFixturesSourceSet)
-                PROJECT.verifyConfig(dsl.testSourceSetName, dsl::testSourceSetName)
-                PROJECT.verifyConfig(dsl.testFixturesSourceSetName, dsl::testFixturesSourceSetName)
+                PROJECT.verifyConfigNotPresent(dsl.withTestSourceSet, dsl::withTestSourceSet)
+                PROJECT.verifyConfigNotPresent(dsl.withTestFixturesSourceSet, dsl::withTestFixturesSourceSet)
+                PROJECT.verifyConfigNotPresent(dsl.testSourceSetName, dsl::testSourceSetName)
+                PROJECT.verifyConfigNotPresent(dsl.testFixturesSourceSetName, dsl::testFixturesSourceSetName)
             }
 
             SOURCE_SET -> {
-                SOURCE_SET.verifyConfig(dsl.disableQualifiedArchiveBaseName, dsl::disableQualifiedArchiveBaseName)
+                SOURCE_SET.verifyConfigNotPresent(dsl.disableQualifiedArchiveBaseName, dsl::disableQualifiedArchiveBaseName)
             }
         }
     }

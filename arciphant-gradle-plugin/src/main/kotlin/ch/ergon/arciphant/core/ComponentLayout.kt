@@ -8,13 +8,13 @@ enum class ComponentLayout {
     PROJECT,
     SOURCE_SET;
 
-    internal fun verifyConfig(value: Any?, dslFn: KFunction<*>) =
-        verifyConfig(value, dslFn.name)
+    internal fun verifyConfigNotPresent(value: Any?, dslFn: KFunction<*>) =
+        verifyConfigNotPresent(value, dslFn.name)
 
-    internal fun <D> verifyConfig(dslProperty: KProperty0<D>) =
-        verifyConfig(dslProperty.getter.call(), dslProperty.name)
+    internal fun <D> verifyConfigNotPresent(dslProperty: KProperty0<D>) =
+        verifyConfigNotPresent(dslProperty.getter.call(), dslProperty.name)
 
-    internal fun verifyConfig(value: Any?, configName: String) {
+    internal fun verifyConfigNotPresent(value: Any?, configName: String) {
         verify(value == null) { "'$configName' cannot be configured for component layout '$this'" }
     }
 }

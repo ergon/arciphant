@@ -83,11 +83,11 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
     private fun Component.validate() {
         when (dsl.componentLayout) {
             PROJECT -> {
-                PROJECT.verifyConfig(this::withTestSourceSet)
-                PROJECT.verifyConfig(this::withTestFixturesSourceSet)
+                PROJECT.verifyConfigNotPresent(this::withTestSourceSet)
+                PROJECT.verifyConfigNotPresent(this::withTestFixturesSourceSet)
             }
             SOURCE_SET -> {
-                SOURCE_SET.verifyConfig(this::plugin)
+                SOURCE_SET.verifyConfigNotPresent(this::plugin)
             }
         }
     }
@@ -106,7 +106,7 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
                 // no forbidden config
             }
             SOURCE_SET -> {
-                SOURCE_SET.verifyConfig(this::plugin)
+                SOURCE_SET.verifyConfigNotPresent(this::plugin)
             }
         }
     }
