@@ -2,41 +2,42 @@
 
 ## Repository Overview
 
-Arciphant is a Gradle settings plugin with the plugin ID `ch.ergon.arciphant`. It lets users define module templates and
-instantiate modules in `settings.gradle.kts`; Arciphant then generates and configures the Gradle multi-project
-structure.
+Arciphant is a Gradle **settings** plugin (plugin ID `ch.ergon.arciphant`) that lets projects declare their module
+structure with a DSL directly in `settings.gradle.kts`: module *templates* define the technical structure (components +
+dependencies), modules are instantiated from templates, and Arciphant generates and configures the Gradle multi-project
+structure from that.
 
-The repository root is a composite build with no tasks of its own:
+The repository root is a composite build (via `includeBuild`) with **no tasks of its own**:
 
-- `arciphant-gradle-plugin/`: the Kotlin Gradle plugin.
-- `arciphant-project-demo/`: an example application for the usage of Arciphant with component layout 'project'
-- `arciphant-source-set-demo/`: an example application for the usage of Arciphant with component layout 'source set'
-- `examples/`: small, feature-focused example builds (one folder per feature)
-- `docs`: user documentation ([Blume](https://useblume.dev), published to GitHub Pages)
+- `arciphant-gradle-plugin/`: the plugin itself (Kotlin).
+- `arciphant-project-demo/`: example app "Online Learning Platform" (Kotlin + Spring Boot) with component layout
+  **project**.
+- `arciphant-source-set-demo/`: the same example app with component layout **source set** (components are source sets
+  inside one Gradle project per module).
+- `examples/`: small, feature-focused example builds (one folder per feature), as opposed to the two complete demo apps.
+- `docs/`: user documentation ([Blume](https://useblume.dev), published to GitHub Pages).
 
 ## Build and Verification
 
 Always target a sub-build with `-p` when invoking Gradle from the repository root:
 
 ```bash
-./gradlew -p arciphant-gradle-plugin build
-./gradlew -p arciphant-gradle-plugin test
-./gradlew -p arciphant-project-demo build
-./gradlew -p arciphant-source-set-demo build
-./gradlew -p arciphant-gradle-plugin :publishAllPublicationsToLocalRepository
+./gradlew -p arciphant-gradle-plugin build          # build + test the plugin
+./gradlew -p arciphant-gradle-plugin test           # plugin tests only
+./gradlew -p arciphant-project-demo build           # build + test the demo with component layout 'project'
+./gradlew -p arciphant-source-set-demo build        # build + test the demo with component layout 'source set'
+./gradlew -p arciphant-gradle-plugin :publishAllPublicationsToLocalRepository  # publish to build/publishedPlugin
 ```
-
-The publication task writes to `arciphant-gradle-plugin/build/publishedPlugin`.
 
 Use the narrowest relevant verification while developing, then run the affected sub-build's `build` task before handing
 off substantial changes. Changes that can affect generated project structure or DSL behavior should also be verified
 against both demo projects.
 
-The JDK toolchain is 21, but the JVM target must remain 17 so the plugin works on Java 17 and newer.
-`jvmTargetValidationMode = ERROR`; do not raise the JVM target.
+The JDK toolchain is 21, but the JVM target must remain **17** so the plugin works on Java 17 and newer
+(`jvmTargetValidationMode = ERROR`); do not raise the JVM target.
 
-`ArciphantSettingsPluginTest` is a Gradle TestKit functional test. Build the plugin project before running this test
-from IntelliJ.
+`ArciphantSettingsPluginTest` is a Gradle TestKit (`GradleRunner`) functional test. Build the plugin project with Gradle
+before running this test from IntelliJ.
 
 ## Plugin Architecture
 
@@ -52,15 +53,6 @@ Lifecycle:
    `allprojects.beforeEvaluate`) or `SourceSetLayoutConfigurer` (in `gradle.lifecycle.beforeProject`).
 4. In `projectsLoaded`, register the root tasks `validatePackageStructure` and `projectDependencies`.
 
-Packages below `ch.ergon.arciphant`:
-
-- `dsl`: public DSL surface, including `ArciphantDsl` and builders.
-- `core` and `core.model`: internal metamodel and Gradle wiring; layout-specific configurers live in
-  `core.project` and `core.sourceset`.
-- `sca`: package-structure validation and `validatePackageStructure`.
-- `analyze`: the `projectDependencies` task.
-- `util`: verification helpers; configuration errors start with `Arciphant configuration error: `.
-
 Preserve these dependency mappings and defaults:
 
 - `dependencies` maps to `implementation`.
@@ -70,7 +62,7 @@ Preserve these dependency mappings and defaults:
 
 ## Implementation Conventions
 
-- Keep declarations `internal` by default outside the public DSL.
+- Keep declarations `internal` by default outside the public DSL (package `dsl`).
 - Prefer extension functions to utility classes.
 - Use named arguments in DSL calls.
 - Use JUnit 5 and AssertJ for tests.
@@ -81,42 +73,29 @@ Preserve these dependency mappings and defaults:
 - Preserve existing behavior unless the task explicitly requests a behavioral change; add or update focused tests for
   changed behavior.
 
-The plugin version is declared in `arciphant-gradle-plugin/build.gradle.kts`.
-
-## Demo Project Constraints
+## Demo Projects
 
 Both demo projects implement the same "Online Learning Platform" module structure, one per component layout.
 
 - Treat `arciphant-project-demo/settings.gradle.kts` as the canonical DSL example for the project layout, and
   `arciphant-source-set-demo/settings.gradle.kts` as the canonical example for the source set layout
-  (`sourceSetComponentLayout()`).
-- Convention plugins live in each demo's `build-logic/` included build. At least one must be declared with `apply false`
-  in the settings `plugins` block so Gradle resolves them; see `docs-zensical`.
-- In `arciphant-project-demo`, component directories normally have no `build.gradle.kts`; Arciphant configures them. Add
-  one only when a component needs extra configuration or dependencies.
-- In `arciphant-source-set-demo`, components are source sets under `src/<component>/` of the module project, and
-  component names use lowerCamelCase because they become source set names. Plugins cannot be applied per component; the
-  root `build.gradle.kts` applies the `module` convention plugin and the Spring plugins to all projects. Module projects
-  normally have no `build.gradle.kts`; add one only for module-specific configuration.
+  (`sourceSetComponentLayout()`). Layout-specific conventions are in each demo's own `AGENTS.md` — read it before
+  changing that demo.
+- Convention plugins live in each demo's `build-logic/` included build.
 - Keep the two demos structurally in sync: a change to the module structure of one demo should normally be mirrored in
   the other.
-- `compileKotlin` depends on `validatePackageStructure`, so demo builds validate package structure automatically.
+- `compileKotlin` depends on `validatePackageStructure`, so every demo build validates the package structure.
 
 ## Documentation
 
-Documentation sources live in `docs-zensical`.
-
-`docs-zensical` is generated output and gitignored. Never edit it manually; regenerate it with Zensical.
-
-Docker is required for documentation commands:
-
 ```bash
 cd docs
-docker compose up --build zensical_serve -d
-docker compose run --build --rm zensical_build
+npm run dev      # serve locally
+npm run build    # strict build
 ```
 
-The documentation server is available at `http://localhost:8000`.
+`docs/dist/` and `docs/.blume/` are generated output (gitignored). Never edit them by hand; regenerate with
+`npm run build`.
 
 ## Commits
 
