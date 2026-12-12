@@ -34,8 +34,7 @@ The root build has **no tasks of its own** — always target a sub-build with `-
 
 - JDK: toolchain 21, but the JVM target is intentionally **17** so the plugin works on Java 17+
   (`jvmTargetValidationMode = ERROR` — do not raise the target).
-- Docs (Docker required): `cd docs && docker compose up --build zensical_serve -d` serves on http://localhost:8000;
-  build with `docker compose run --build --rm zensical_build`.
+- Docs: `cd docs && npm run dev` serves them; `npm run build` builds them (strict).
 
 ## Architecture (plugin)
 
@@ -49,15 +48,6 @@ are created, and each project is `include()`d → depending on the component lay
 convention plugins and dependencies to each project → in `projectsLoaded`, the root tasks `validatePackageStructure` and
 `projectDependencies` are registered.
 
-Packages under `ch.ergon.arciphant`:
-
-- `dsl` — public DSL surface (`ArciphantDsl`, builders); everything else is `internal`
-- `core` / `core.model` — internal metamodel (`Module`, `Component`, `Dependency`, sealed interfaces + data classes) and
-  Gradle wiring; layout-specific configurers live in `core.project` and `core.sourceset`
-- `sca` — package structure validation (`validatePackageStructure` task)
-- `analyze` — `projectDependencies` task
-- `util` — verification helpers (errors are prefixed "Arciphant configuration error: …")
-
 Mapping rules: `dependencies` → `implementation`, `apiDependencies` → `api`; every component of a domain module automatically
 gets an `api` dependency on the same-named library component; a `bundle` without `includes` depends on all functional
 modules.
@@ -68,23 +58,8 @@ Both demos implement the same "Online Learning Platform" module structure, once 
 
 - `arciphant-project-demo/settings.gradle.kts` is the canonical DSL example (project layout);
   `arciphant-source-set-demo/settings.gradle.kts` is the canonical example for the source set layout
-  (`sourceSetComponentLayout()`).
-- Convention plugins live in each demo's `build-logic/` (included build). In the **project** demo, one of them must
-  appear with `apply false` in the settings `plugins` block, otherwise the plugins Arciphant applies programmatically
-  (`pluginManager.apply(...)`) are not resolved (known workaround, see the docs).
-- Project layout: component folders normally have **no** `build.gradle.kts` — Arciphant configures them. Only components
-  with extra dependencies have one (e.g. `course/domain/build.gradle.kts`). Component-specific convention plugins (e.g.
-  `spring-web-component`) are registered in the DSL.
-- Source set layout: components live under `src/<component>/` of the module project; component names are
-  **lowerCamelCase** (e.g. `webApi`) because they become source set names. Every module project has a
-  `build.gradle.kts` applying a convention plugin: `common-module` for functional modules, `bundle-module` for the
-  bundle; both build on the base `module` plugin (Kotlin plugin + `validatePackageStructure` hook). Component plugins
-  registered in the DSL (e.g. `jooq-component`) are applied to the module project once the JVM plugin is present,
-  after the component source sets exist — they address the component configurations by name (`dbImplementation`) and
-  have no `plugins` block. Module-wide dependencies are declared via
-  Arciphant's shared configurations; the Spring plugins are applied by the root `build.gradle.kts` via `subprojects`. Do
-  not apply the convention plugins from a root `subprojects`/`allprojects` block: at that point neither the version
-  catalog extension exists on the subproject, nor can eagerly declared component configurations be assumed.
+  (`sourceSetComponentLayout()`). Layout-specific conventions are in each demo's own `CLAUDE.md`.
+- Convention plugins live in each demo's `build-logic/` (included build).
 - `compileKotlin` depends on `validatePackageStructure`, so every build validates the package structure (in both demos).
 
 ## Conventions & Gotchas
@@ -95,7 +70,6 @@ Both demos implement the same "Online Learning Platform" module structure, once 
   Gradle before running it from IntelliJ.
 - Code style: `internal` by default outside the DSL, extension functions instead of utility classes, named arguments in
   DSL calls.
-- Docs source is `docs-zensical`; `docs-zensical` is **generated build output** (gitignored) — never edit it by hand,
-  regenerate via the Zensical build.
-- Plugin version lives in `arciphant-gradle-plugin/build.gradle.kts` (`version = "0.2.2"`).
+- Docs output (`docs/dist/`, `docs/.blume/`) is **generated** (gitignored) — never edit it by hand, regenerate via
+  `npm run build`.
 - Commit messages: short imperative sentence ending with a period (e.g. "Fix docs.").
