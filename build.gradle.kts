@@ -4,7 +4,7 @@ plugins {
 
 idea {
     project {
-        setLanguageLevel(JavaVersion.VERSION_21)
-        targetBytecodeVersion = JavaVersion.VERSION_21
+        setLanguageLevel(JavaVersion.VERSION_25)
+        targetBytecodeVersion = JavaVersion.VERSION_25
     }
 }

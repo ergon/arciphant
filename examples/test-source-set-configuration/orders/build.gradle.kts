@@ -2,6 +2,12 @@ plugins {
     `java-library`
 }
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
 dependencies {
     // Arciphant's shared configurations: reaches the test source sets of all components
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")

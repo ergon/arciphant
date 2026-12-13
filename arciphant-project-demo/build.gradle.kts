@@ -12,6 +12,11 @@ allprojects {
     // lets Arciphant mark the component test and test fixtures source sets as test sources in IntelliJ IDEA
     plugins.apply("idea")
 
+    // compile and run with Java 25
+    plugins.withId("org.jetbrains.kotlin.jvm") {
+        extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> { jvmToolchain(25) }
+    }
+
     tasks.named("bootJar") { enabled = false }
     tasks.named("jar") { enabled = true }
 }

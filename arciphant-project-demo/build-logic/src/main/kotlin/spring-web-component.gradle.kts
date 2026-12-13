@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation(lib("spring-boot-starter-web"))
-    testFixturesImplementation(lib("spring-boot-starter-web"))
+    implementation(lib("spring-boot-starter-webmvc"))
+    testFixturesImplementation(lib("spring-boot-starter-webmvc"))
+    testFixturesImplementation(lib("spring-boot-starter-webmvc-test"))
 }

@@ -2,6 +2,12 @@ plugins {
     `java-library`
 }
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
 // relocates the source directories of every component from the default 'src/<sourceSet>/java' layout
 // to '<component>/java', '<component>/test/java' and '<component>/testFixtures/java'
 customizeAllComponents {

@@ -8,7 +8,8 @@
 val sourceSetNames = the<SourceSetContainer>().names
 listOf("web", "webApi").filter { it in sourceSetNames }.forEach { component ->
     dependencies {
-        "${component}Implementation"(lib("spring-boot-starter-web"))
-        "${component}TestFixturesImplementation"(lib("spring-boot-starter-web"))
+        "${component}Implementation"(lib("spring-boot-starter-webmvc"))
+        "${component}TestFixturesImplementation"(lib("spring-boot-starter-webmvc"))
+        "${component}TestFixturesImplementation"(lib("spring-boot-starter-webmvc-test"))
     }
 }

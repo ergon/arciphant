@@ -517,7 +517,7 @@ class ArciphantSettingsPluginTest {
         buildFile.write(
             """
             plugins {
-                kotlin("jvm") version "2.2.0" apply false
+                kotlin("jvm") version "2.4.21" apply false
             }
 
             allprojects {
@@ -587,7 +587,7 @@ class ArciphantSettingsPluginTest {
             buildFile.write(
                 """
                 plugins {
-                    kotlin("jvm") version "2.2.0" apply false
+                    kotlin("jvm") version "2.4.21" apply false
                 }
 
                 allprojects {
@@ -710,7 +710,7 @@ class ArciphantSettingsPluginTest {
         buildFile.write(
             """
             plugins {
-                kotlin("jvm") version "2.2.0" apply false
+                kotlin("jvm") version "2.4.21" apply false
             }
 
             allprojects {

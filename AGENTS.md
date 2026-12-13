@@ -33,7 +33,7 @@ Use the narrowest relevant verification while developing, then run the affected 
 off substantial changes. Changes that can affect generated project structure or DSL behavior should also be verified
 against both demo projects.
 
-The JDK toolchain is 21, but the JVM target must remain **17** so the plugin works on Java 17 and newer
+The JDK toolchain is 25, but the JVM target must remain **17** so the plugin works on Java 17 and newer
 (`jvmTargetValidationMode = ERROR`); do not raise the JVM target.
 
 `ArciphantSettingsPluginTest` is a Gradle TestKit (`GradleRunner`) functional test. Build the plugin project with Gradle

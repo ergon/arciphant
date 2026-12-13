@@ -1,7 +1,7 @@
 package ch.ergon.arciphant.example.shared.web
 
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.KotlinModule
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
@@ -18,4 +18,4 @@ fun ResultActionsDsl.responseBodyAsString(): String = andReturn().response.conte
 fun <T : Any> String.deserializeList(type: KClass<T>): List<T> =
     objectMapper().readerForListOf(type.java).readValue(this)
 
-fun objectMapper(): ObjectMapper = ObjectMapper().registerModule(KotlinModule.Builder().build())
+fun objectMapper(): JsonMapper = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
