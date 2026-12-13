@@ -238,9 +238,10 @@ module(name = "module-d", template = moduleWithFsTemplate)
     .extendComponent(name = "web", dependencies = setOf("ext-api"))
 ```
 
-`extendComponent` adds the given `dependencies`, `apiDependencies` and/or `friendDependencies` to the already declared component. Everything
-else (the registered plugin and the existing dependencies) remains untouched. It is also available on templates, so a
-template that `extends` another template can add dependencies to the inherited components as well.
+`extendComponent` adds the given `dependencies`, `apiDependencies` and/or `friendDependencies` to the already declared
+component; the existing dependencies remain untouched. With `plugin`, the component's plugin can be overridden as well,
+e.g. `.extendComponent(name = "web", plugin = "my-web-plugin")`; without it, the registered plugin is kept. It is also
+available on templates, so a template that `extends` another template can extend the inherited components as well.
 
 :::note
 `createComponent` and `extendComponent` are strict: creating a component that already exists fails, and so does

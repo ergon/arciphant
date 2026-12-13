@@ -45,9 +45,9 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
 
     private fun ComponentsBuilder.build(inheritedComponents: List<Component>): Set<Component> {
         val componentsByName = (inheritedComponents + components).toDistinctMap()
-        componentDependencyOverrides.forEach { (componentName, dependencies) ->
+        componentExtensions.forEach { (componentName, extension) ->
             val existingComponent = componentsByName.getOrThrow(componentName)
-            componentsByName[componentName] = existingComponent.addDependencies(dependencies)
+            componentsByName[componentName] = existingComponent.extend(extension)
         }
         return componentsByName.values.toSet()
     }
@@ -70,10 +70,10 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
         return existingComponent
     }
 
-    private fun Component.addDependencies(additionalDependencies: Set<Dependency>) = Component(
+    private fun Component.extend(extension: ComponentExtension) = Component(
         reference = reference,
-        plugin = plugin,
-        dependsOn = dependsOn + additionalDependencies,
+        plugin = extension.plugin ?: plugin,
+        dependsOn = dependsOn + extension.additionalDependencies,
         withTestSourceSet = withTestSourceSet,
         withTestFixturesSourceSet = withTestFixturesSourceSet,
     )

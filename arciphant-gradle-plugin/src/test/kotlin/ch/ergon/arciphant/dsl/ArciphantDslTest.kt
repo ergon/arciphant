@@ -155,6 +155,52 @@ class ArciphantDslTest {
 
             assertThat(exception.message).isEqualTo("Arciphant configuration error: Component with name '$component' does not exist. Use 'createComponent' instead of 'extendComponent' to create a new component.")
         }
+
+        @Test
+        fun `it should override plugin when extending a component`() {
+            with(dsl) {
+                val template = template()
+                    .createComponent(name = component, plugin = "template-plugin", dependencies = setOf("other"))
+                module(name = "module", template = template)
+                    .extendComponent(name = component, plugin = "module-plugin")
+            }
+
+            val extendedComponent = moduleRepository.loadSingleModule().components.single()
+
+            assertThat(extendedComponent.plugin).isEqualTo(Plugin("module-plugin"))
+            assertThat(extendedComponent.dependsOn.map { it.component.name }).containsExactly("other")
+        }
+
+        @Test
+        fun `it should keep plugin when extending a component without plugin`() {
+            with(dsl) {
+                val template = template()
+                    .createComponent(name = component, plugin = "template-plugin")
+                module(name = "module", template = template)
+                    .extendComponent(name = component, dependencies = setOf("other"))
+            }
+
+            val extendedComponent = moduleRepository.loadSingleModule().components.single()
+
+            assertThat(extendedComponent.plugin).isEqualTo(Plugin("template-plugin"))
+        }
+
+        @Test
+        fun `it should apply plugin override of the most specific extension`() {
+            with(dsl) {
+                val baseTemplate = template()
+                    .createComponent(name = component, plugin = "base-plugin")
+                val template = template()
+                    .extends(baseTemplate)
+                    .extendComponent(name = component, plugin = "template-plugin")
+                module(name = "module", template = template)
+                    .extendComponent(name = component, plugin = "module-plugin")
+            }
+
+            val extendedComponent = moduleRepository.loadSingleModule().components.single()
+
+            assertThat(extendedComponent.plugin).isEqualTo(Plugin("module-plugin"))
+        }
     }
 
     @Nested

@@ -56,12 +56,14 @@ class FunctionalModuleBuilder internal constructor(
 
     fun extendComponent(
         name: String,
+        plugin: String? = null,
         dependencies: Set<String> = emptySet(),
         apiDependencies: Set<String> = emptySet(),
         friendDependencies: Set<String> = emptySet(),
     ): FunctionalModuleBuilder {
         componentsBuilder.doExtendComponent(
             name = name,
+            plugin = plugin,
             apiDependencies = apiDependencies,
             implementationDependencies = dependencies,
             friendDependencies = friendDependencies,
@@ -110,14 +112,20 @@ class ModuleTemplateBuilder internal constructor() {
         return this
     }
 
+    /**
+     * Adds the given dependencies to an already declared (typically inherited) component. If [plugin] is set, it
+     * replaces the plugin of the component; otherwise the existing plugin remains untouched.
+     */
     fun extendComponent(
         name: String,
+        plugin: String? = null,
         dependencies: Set<String> = emptySet(),
         apiDependencies: Set<String> = emptySet(),
         friendDependencies: Set<String> = emptySet(),
     ): ModuleTemplateBuilder {
         componentsBuilder.doExtendComponent(
             name = name,
+            plugin = plugin,
             apiDependencies = apiDependencies,
             implementationDependencies = dependencies,
             friendDependencies = friendDependencies,
@@ -128,7 +136,7 @@ class ModuleTemplateBuilder internal constructor() {
 
 internal class ComponentsBuilder {
     internal val components = mutableListOf<Component>()
-    internal val componentDependencyOverrides = mutableMapOf<String, Set<Dependency>>()
+    internal val componentExtensions = mutableMapOf<String, ComponentExtension>()
 
     fun doCreateComponent(
         name: String,
@@ -154,12 +162,16 @@ internal class ComponentsBuilder {
 
     fun doExtendComponent(
         name: String,
+        plugin: String?,
         apiDependencies: Set<String>,
         implementationDependencies: Set<String>,
         friendDependencies: Set<String>,
     ) {
-        val dependencies = mapDependencies(apiDependencies, implementationDependencies, friendDependencies)
-        verify(componentDependencyOverrides.putIfAbsent(name, dependencies) == null) {
+        val extension = ComponentExtension(
+            plugin = plugin?.let { Plugin(it) },
+            additionalDependencies = mapDependencies(apiDependencies, implementationDependencies, friendDependencies),
+        )
+        verify(componentExtensions.putIfAbsent(name, extension) == null) {
             "Component '$name' has already been extended in the current context."
         }
     }
@@ -175,5 +187,10 @@ internal class ComponentsBuilder {
     private fun Set<String>.toDependencies(type: DependencyType, friend: Boolean = false) =
         map { Dependency(ComponentReference(it), type, friend) }.toSet()
 }
+
+internal class ComponentExtension(
+    val plugin: Plugin?,
+    val additionalDependencies: Set<Dependency>,
+)
 
 sealed class ModuleBuilder(internal val name: String, internal val basePath: String?)
