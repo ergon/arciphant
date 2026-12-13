@@ -167,7 +167,6 @@ internal class SourceSetFactory(
         return project.configurations.maybeCreate(sourceSet.apiConfigurationName).apply {
             isCanBeConsumed = false
             isCanBeResolved = false
-            isVisible = false
             description = "API dependencies for the '${sourceSet.name}' source set."
             sourceSet.implementationConfiguration().extendsFrom(this)
         }

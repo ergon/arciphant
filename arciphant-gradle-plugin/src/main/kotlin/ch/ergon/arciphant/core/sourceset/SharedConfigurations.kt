@@ -92,6 +92,5 @@ private fun Project.maybeCreateSharedConfiguration(name: String, description: St
     configurations.findByName(name) ?: configurations.create(name) {
         isCanBeConsumed = false
         isCanBeResolved = false
-        isVisible = false
         this.description = description
     }

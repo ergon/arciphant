@@ -112,8 +112,10 @@ class ArciphantSettingsPluginTest {
             """
         )
 
-        gradleRunner.withArguments("-q", "projects").build()
+        // Gradle >= 9 refuses to configure projects whose folder does not exist
+        val result = gradleRunner.withArguments("-q", "projects").buildAndFail()
 
+        assertThat(result.output).contains("Configuring project ':test' without an existing directory is not allowed")
         assertThat(projectFolder.resolve("test")).doesNotExist()
     }
 
