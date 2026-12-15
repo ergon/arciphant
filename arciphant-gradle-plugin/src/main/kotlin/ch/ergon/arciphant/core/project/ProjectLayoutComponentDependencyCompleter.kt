@@ -2,6 +2,7 @@ package ch.ergon.arciphant.core.project
 
 import ch.ergon.arciphant.core.ComponentDependencyFactory
 import ch.ergon.arciphant.core.ComponentDependencyRegistry
+import ch.ergon.arciphant.core.GradlePluginIds.JAVA_TEST_FIXTURES
 import ch.ergon.arciphant.core.addTestFixturesDependency
 import ch.ergon.arciphant.core.gradleProjectPath
 import ch.ergon.arciphant.core.model.DependencyType
@@ -48,6 +49,9 @@ internal class ProjectLayoutComponentDependencyCompleter(
     fun register() {
         register(API)
         register(IMPLEMENTATION)
+        registerTest(TEST_FIXTURES_API, additionalConfigurationName = null)
+        registerTest(TEST_FIXTURES_IMPLEMENTATION, additionalConfigurationName = TEST_IMPLEMENTATION)
+        registerTest(TEST_IMPLEMENTATION, additionalConfigurationName = null)
     }
 
     private fun register(type: DependencyType) {
@@ -59,8 +63,39 @@ internal class ProjectLayoutComponentDependencyCompleter(
         }
     }
 
+    /**
+     * A component dependency declared in a test fixtures or test configuration is completed with the dependency on
+     * the target's test fixtures in the same configuration (for `testFixturesImplementation` additionally in
+     * `testImplementation`, as for the mirrored implementation dependencies). The production code does not see the
+     * target.
+     */
+    private fun registerTest(configurationName: String, additionalConfigurationName: String?) {
+        // lazy lookup: the 'testFixtures…' configurations only exist once the java-test-fixtures plugin is applied
+        project.configurations.matching { it.name == configurationName }.all {
+            dependencies.whenObjectAdded {
+                if (this is ProjectDependency) {
+                    completeTest(this, listOfNotNull(configurationName, additionalConfigurationName))
+                }
+            }
+        }
+    }
+
     private fun complete(type: DependencyType, dependency: ProjectDependency) {
         registry.findComponent(dependency) ?: return
         project.addTestFixturesDependency(type, dependency.path)
+    }
+
+    private fun completeTest(dependency: ProjectDependency, configurationNames: List<String>) {
+        registry.findComponent(dependency) ?: return
+        project.pluginManager.withPlugin(JAVA_TEST_FIXTURES) {
+            val dependencies = project.dependencies
+            configurationNames.forEach { dependencies.add(it, dependencies.testFixtures(dependencies.project(dependency.path))) }
+        }
+    }
+
+    private companion object {
+        const val TEST_FIXTURES_API = "testFixturesApi"
+        const val TEST_FIXTURES_IMPLEMENTATION = "testFixturesImplementation"
+        const val TEST_IMPLEMENTATION = "testImplementation"
     }
 }

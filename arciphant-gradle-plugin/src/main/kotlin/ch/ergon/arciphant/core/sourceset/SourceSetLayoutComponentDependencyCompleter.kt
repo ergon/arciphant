@@ -7,7 +7,9 @@ import ch.ergon.arciphant.core.model.DependencyType
 import ch.ergon.arciphant.core.model.DependencyType.API
 import ch.ergon.arciphant.core.model.DependencyType.IMPLEMENTATION
 import org.gradle.api.Project
+import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.tasks.SourceSet
 
 /**
  * The component dependency factory of the source set layout: creates a project dependency on the target
@@ -41,6 +43,13 @@ internal fun Project.sourceSetLayoutComponentDependency() = ComponentDependencyF
  * left untouched, and the dependencies Arciphant derives from its configuration add their legs directly
  * through [SourceSetDependencyFactory.addComponentDependency].
  *
+ * A component dependency can also be declared in a configuration of a test fixtures source set (`api` and
+ * `implementation`) or a test source set (`implementation`), e.g.
+ * `"domainTestFixturesImplementation"(component(module = "exam", component = "api"))`. It is then completed with
+ * the runtime leg and the dependency on the target's test fixtures (see
+ * [SourceSetDependencyFactory.completeTestComponentDependency]), but without touching the production source set:
+ * only the test code of the source component sees the target.
+ *
  * Note: the completion only triggers for eagerly added dependencies. Lazily added dependencies
  * (`addLater`) are realized during dependency resolution, when other configurations can no longer
  * be modified.
@@ -54,6 +63,13 @@ internal class SourceSetLayoutComponentDependencyCompleter(
     fun register(sourceSets: ComponentSourceSets) {
         register(API, sourceSets)
         register(IMPLEMENTATION, sourceSets)
+        sourceSets.testFixtures?.let { testFixtures ->
+            registerTest(project.apiConfiguration(testFixtures), testFixtures)
+            registerTest(project.implementationConfiguration(testFixtures), testFixtures)
+        }
+        sourceSets.test?.let { test ->
+            registerTest(project.implementationConfiguration(test), test)
+        }
     }
 
     private fun register(type: DependencyType, sourceSets: ComponentSourceSets) {
@@ -62,8 +78,19 @@ internal class SourceSetLayoutComponentDependencyCompleter(
         }
     }
 
+    private fun registerTest(configuration: Configuration, sourceSet: SourceSet) {
+        configuration.dependencies.whenObjectAdded {
+            if (this is ProjectDependency) completeTest(configuration, sourceSet, this)
+        }
+    }
+
     private fun complete(type: DependencyType, dependency: ProjectDependency, sourceSets: ComponentSourceSets) {
         val target = registry.findComponent(dependency) ?: return
         dependencyFactory.completeComponentDependency(type, sourceSets, dependency.path, target)
+    }
+
+    private fun completeTest(configuration: Configuration, sourceSet: SourceSet, dependency: ProjectDependency) {
+        val target = registry.findComponent(dependency) ?: return
+        dependencyFactory.completeTestComponentDependency(configuration, sourceSet, dependency.path, target)
     }
 }

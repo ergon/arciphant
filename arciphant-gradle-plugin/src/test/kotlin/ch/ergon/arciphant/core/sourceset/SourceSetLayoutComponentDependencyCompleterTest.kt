@@ -83,6 +83,68 @@ class SourceSetLayoutComponentDependencyCompleterTest {
     }
 
     @Test
+    fun `it should add a test fixtures implementation dependency without touching the production source set`() {
+        val component = componentDependencyExtension()
+        createComponent(name = "domain")
+
+        project.dependencies.add("domainTestFixturesImplementation", component(module = "exam", component = "api"))
+
+        assertThat(project.configuration("domainTestFixturesImplementation").projectDependencyConfigurations())
+            .containsExactly("apiApiElements", "apiTestFixturesApiElements")
+        assertThat(project.configuration("domainTestFixturesRuntimeOnly").projectDependencyConfigurations())
+            .containsExactly("apiRuntimeElements", "apiTestFixturesRuntimeElements")
+        assertThat(project.configuration("domainTestFixturesApi").projectDependencyConfigurations()).isEmpty()
+        assertThat(project.configuration("domainImplementation").projectDependencyConfigurations()).isEmpty()
+        assertThat(project.configuration("domainApi").projectDependencyConfigurations()).isEmpty()
+        assertThat(project.configuration("domainRuntimeOnly").projectDependencyConfigurations()).isEmpty()
+    }
+
+    @Test
+    fun `it should add a test fixtures api dependency`() {
+        val component = componentDependencyExtension()
+        createComponent(name = "domain")
+
+        project.dependencies.add("domainTestFixturesApi", component(module = "exam", component = "api"))
+
+        assertThat(project.configuration("domainTestFixturesApi").projectDependencyConfigurations())
+            .containsExactly("apiApiElements", "apiTestFixturesApiElements")
+        assertThat(project.configuration("domainTestFixturesRuntimeOnly").projectDependencyConfigurations())
+            .containsExactly("apiRuntimeElements", "apiTestFixturesRuntimeElements")
+        assertThat(project.configuration("domainTestFixturesImplementation").projectDependencyConfigurations())
+            .isEmpty()
+    }
+
+    @Test
+    fun `it should add a test implementation dependency without touching the test fixtures`() {
+        val component = componentDependencyExtension()
+        createComponent(name = "domain")
+
+        project.dependencies.add("domainTestImplementation", component(module = "exam", component = "api"))
+
+        assertThat(project.configuration("domainTestImplementation").projectDependencyConfigurations())
+            .containsExactly("apiApiElements", "apiTestFixturesApiElements")
+        assertThat(project.configuration("domainTestRuntimeOnly").projectDependencyConfigurations())
+            .containsExactly("apiRuntimeElements", "apiTestFixturesRuntimeElements")
+        assertThat(project.configuration("domainTestFixturesImplementation").projectDependencyConfigurations())
+            .isEmpty()
+        assertThat(project.configuration("domainImplementation").projectDependencyConfigurations()).isEmpty()
+    }
+
+    @Test
+    fun `it should only add the runtime leg to a test fixtures dependency on a target without test fixtures`() {
+        val targetComponent = component(ComponentReference("api"), withTestFixturesSourceSet = false)
+        val component = componentDependencyExtension(modules = listOf(examModule(targetComponent)))
+        createComponent(name = "domain")
+
+        project.dependencies.add("domainTestFixturesImplementation", component(module = "exam", component = "api"))
+
+        assertThat(project.configuration("domainTestFixturesImplementation").projectDependencyConfigurations())
+            .containsExactly("apiApiElements")
+        assertThat(project.configuration("domainTestFixturesRuntimeOnly").projectDependencyConfigurations())
+            .containsExactly("apiRuntimeElements")
+    }
+
+    @Test
     fun `it should not complete hand-written project dependencies`() {
         componentDependencyExtension()
         createComponent(name = "domain")

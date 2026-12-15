@@ -31,7 +31,7 @@ internal class SourceSetFactory(
         val testFixtures = if (withTestFixturesSourceSet ?: settings.withTestFixturesSourceSet) {
             sourceSets.create(settings.testFixturesSourceSetName(name)).also {
                 createOrReuseApiConfiguration(it)
-                associate(it, production)
+                associateAsApi(it, production)
             }
         } else {
             null
@@ -95,6 +95,21 @@ internal class SourceSetFactory(
         project.dependencies.add(implementation.name, dependency.output)
         extendRuntimeOnly(sourceSet, dependency)
         kotlinAssociations.associate(sourceSet, dependency)
+    }
+
+    /**
+     * Associates the test fixtures with their production source set like [associate], but exposes the production
+     * classes and api dependencies through the api of the test fixtures — like the `java-test-fixtures` plugin does
+     * with `testFixturesApi(project)`. A consumer of the test fixtures (e.g. the test fixtures of another module)
+     * can therefore also compile against the production classes that the test fixtures use in their signatures.
+     */
+    private fun associateAsApi(testFixtures: SourceSet, production: SourceSet) {
+        testFixtures.implementationConfiguration().extendsFrom(production.implementationConfiguration())
+        val api = testFixtures.apiConfiguration()
+        api.extendsFrom(production.apiConfiguration())
+        project.dependencies.add(api.name, production.output)
+        extendRuntimeOnly(testFixtures, production)
+        kotlinAssociations.associate(testFixtures, production)
     }
 
     private fun registerTestTask(testSourceSet: SourceSet) {

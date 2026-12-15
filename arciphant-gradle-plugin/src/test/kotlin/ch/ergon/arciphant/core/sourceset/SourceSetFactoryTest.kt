@@ -192,6 +192,22 @@ class SourceSetFactoryTest {
     }
 
     @Test
+    fun `it should expose the production source set through the api of the test fixtures`() {
+        val project = javaProject()
+        val component = SourceSetFactory(project).createComponent(name = "domain", settings = settings)
+
+        assertThat(project.configuration("domainTestFixturesApi").hasFileDependencyOn(component.production)).isTrue()
+        assertThat(project.configuration("domainTestFixturesApi").extendsFrom)
+            .contains(project.configuration("domainApi"))
+        assertThat(project.configuration("domainTestFixturesImplementation").extendsFrom)
+            .contains(project.configuration("domainImplementation"))
+        assertThat(project.configuration("domainTestFixturesApiElements").allDependencies.any {
+            it is org.gradle.api.artifacts.FileCollectionDependency &&
+                it.files.files.containsAll(component.production.output.files)
+        }).isTrue()
+    }
+
+    @Test
     fun `it should mirror local component dependencies to test fixtures only`() {
         val project = javaProject()
         val factory = SourceSetFactory(project)

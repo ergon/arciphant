@@ -313,6 +313,10 @@ The notation is an ordinary project dependency, so compile and runtime classpath
 selection. Once the `java-test-fixtures` plugin is applied, the matching test-fixtures dependency is added
 automatically.
 
+Declared in `testFixturesApi`, `testFixturesImplementation` or `testImplementation`, the notation only affects the test
+code: Arciphant adds the dependency on the target's test fixtures to the same configuration (for
+`testFixturesImplementation` also to `testImplementation`), and the production code does not see the target.
+
 </Tab>
 <Tab title="Source set layout">
 
@@ -325,6 +329,20 @@ dependencies {
 The notation is a dependency on the target component's `…ApiElements` configuration. Arciphant adds the matching
 runtime dependency to the source set's `runtimeOnly` configuration and, if both the source and the target component
 have a test-fixtures source set, the dependency between the test-fixtures source sets as well.
+
+The notation can also be used in the `api` or `implementation` configuration of a test-fixtures source set or in the
+`implementation` configuration of a test source set, to give only the test code access to another module:
+
+```kotlin title="build.gradle.kts of the module project"
+dependencies {
+    "dbTestFixturesImplementation"(component(module = "contracts", component = "db"))
+}
+```
+
+Arciphant then adds the runtime dependency and — if the target component has a test-fixtures source set — the
+dependency on the target's test fixtures. The production source set does not see the target. Since test fixtures
+expose their production source set through their api (like the `java-test-fixtures` plugin does), the test code
+can also compile against the target's production classes used in the signatures of its test fixtures.
 
 </Tab>
 </Tabs>

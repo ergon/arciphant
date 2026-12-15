@@ -105,6 +105,46 @@ class ProjectLayoutComponentDependencyCompleterTest {
     }
 
     @Test
+    fun `it should add the target test fixtures to a test fixtures implementation dependency`() {
+        project.pluginManager.apply("java-test-fixtures")
+        val component = componentDependencyExtension()
+
+        project.dependencies.add("testFixturesImplementation", component(module = "exam", component = "api"))
+
+        // the dependency itself and the one on the test fixtures of the target
+        assertThat(project.configuration("testFixturesImplementation").projectDependencyPaths())
+            .containsExactly(":exam:api", ":exam:api")
+        assertThat(project.configuration("testImplementation").projectDependencyPaths()).contains(":exam:api")
+        assertThat(project.configuration("implementation").projectDependencyPaths()).isEmpty()
+        assertThat(project.configuration("api").projectDependencyPaths()).isEmpty()
+    }
+
+    @Test
+    fun `it should add the target test fixtures to a test fixtures api dependency`() {
+        project.pluginManager.apply("java-test-fixtures")
+        val component = componentDependencyExtension()
+
+        project.dependencies.add("testFixturesApi", component(module = "exam", component = "api"))
+
+        assertThat(project.configuration("testFixturesApi").projectDependencyPaths().filter { it == ":exam:api" })
+            .hasSize(2)
+        assertThat(project.configuration("testImplementation").projectDependencyPaths()).doesNotContain(":exam:api")
+    }
+
+    @Test
+    fun `it should add the target test fixtures to a test implementation dependency`() {
+        project.pluginManager.apply("java-test-fixtures")
+        val component = componentDependencyExtension()
+
+        project.dependencies.add("testImplementation", component(module = "exam", component = "api"))
+
+        assertThat(project.configuration("testImplementation").projectDependencyPaths().filter { it == ":exam:api" })
+            .hasSize(2)
+        assertThat(project.configuration("testFixturesImplementation").projectDependencyPaths())
+            .doesNotContain(":exam:api")
+    }
+
+    @Test
     fun `it should not complete hand-written project dependencies`() {
         project.pluginManager.apply("java-test-fixtures")
         componentDependencyExtension()

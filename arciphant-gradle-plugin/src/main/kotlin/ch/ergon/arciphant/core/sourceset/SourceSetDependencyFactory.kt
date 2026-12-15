@@ -4,6 +4,7 @@ import ch.ergon.arciphant.core.SourceSetComponentSettings
 import ch.ergon.arciphant.core.model.Component
 import ch.ergon.arciphant.core.model.DependencyType
 import org.gradle.api.Project
+import org.gradle.api.artifacts.Configuration
 import org.gradle.api.tasks.SourceSet
 
 class SourceSetDependencyFactory internal constructor(
@@ -59,24 +60,54 @@ class SourceSetDependencyFactory internal constructor(
         projectPath: String,
         component: Component,
     ) {
-        val targetComponentName = component.reference.name
-
-        project.dependencies.add(
-            sourceSets.production.runtimeOnlyConfigurationName,
-            project.projectDependency(projectPath, targetComponentName.runtimeElementsConfigurationName()),
-        )
-
+        addRuntimeLeg(sourceSets.production, projectPath, component.reference.name)
         val sourceTestFixtures = sourceSets.testFixtures ?: return
-        if (!(component.withTestFixturesSourceSet ?: settings.withTestFixturesSourceSet)) return
-        val targetTestFixturesName = settings.testFixturesSourceSetName(targetComponentName)
+        addTargetTestFixturesLegs(
+            configuration = project.dependencyConfiguration(sourceTestFixtures, type),
+            sourceSet = sourceTestFixtures,
+            projectPath = projectPath,
+            component = component,
+        )
+    }
+
+    /**
+     * Completes a component dependency declared in a configuration of a test fixtures or test source set (e.g.
+     * `"domainTestFixturesImplementation"(component(module = "exam", component = "api"))`): adds the matching
+     * `…RuntimeElements` dependency and — if the target component has a test fixtures source set — the
+     * dependency on the target's test fixtures, to the given [configuration] plus its runtime leg. Unlike
+     * [completeComponentDependency], no production source set is involved: the production code of the source
+     * component does not see the target.
+     */
+    internal fun completeTestComponentDependency(
+        configuration: Configuration,
+        sourceSet: SourceSet,
+        projectPath: String,
+        component: Component,
+    ) {
+        addRuntimeLeg(sourceSet, projectPath, component.reference.name)
+        addTargetTestFixturesLegs(configuration, sourceSet, projectPath, component)
+    }
+
+    private fun addRuntimeLeg(sourceSet: SourceSet, projectPath: String, targetSourceSetName: String) {
         project.dependencies.add(
-            project.dependencyConfiguration(sourceTestFixtures, type).name,
+            sourceSet.runtimeOnlyConfigurationName,
+            project.projectDependency(projectPath, targetSourceSetName.runtimeElementsConfigurationName()),
+        )
+    }
+
+    private fun addTargetTestFixturesLegs(
+        configuration: Configuration,
+        sourceSet: SourceSet,
+        projectPath: String,
+        component: Component,
+    ) {
+        if (!(component.withTestFixturesSourceSet ?: settings.withTestFixturesSourceSet)) return
+        val targetTestFixturesName = settings.testFixturesSourceSetName(component.reference.name)
+        project.dependencies.add(
+            configuration.name,
             project.projectDependency(projectPath, targetTestFixturesName.apiElementsConfigurationName()),
         )
-        project.dependencies.add(
-            sourceTestFixtures.runtimeOnlyConfigurationName,
-            project.projectDependency(projectPath, targetTestFixturesName.runtimeElementsConfigurationName()),
-        )
+        addRuntimeLeg(sourceSet, projectPath, targetTestFixturesName)
     }
 
     private fun SourceSet.testFixturesSourceSet(): SourceSet? =
