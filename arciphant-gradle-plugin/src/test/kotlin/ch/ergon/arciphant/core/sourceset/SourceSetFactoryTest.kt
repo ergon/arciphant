@@ -8,6 +8,7 @@ import ch.ergon.arciphant.core.model.component
 import ch.ergon.arciphant.core.sourceSetComponentSettings
 import ch.ergon.arciphant.util.configuration
 import ch.ergon.arciphant.util.hasFileDependencyOn
+import ch.ergon.arciphant.util.hasSourceSetDependencyOn
 import ch.ergon.arciphant.util.javaProject
 import ch.ergon.arciphant.util.projectDependencyConfigurations
 import org.assertj.core.api.Assertions.assertThat
@@ -217,7 +218,9 @@ class SourceSetFactoryTest {
         SourceSetDependencyFactory(project, settings)
             .addSourceSetDependency(IMPLEMENTATION, source.production, target.production)
 
-        assertThat(project.configuration("applicationImplementation").hasFileDependencyOn(target.production)).isTrue()
+        assertThat(project.configuration("applicationImplementation").hasSourceSetDependencyOn(target.production))
+            .isTrue()
+        assertThat(project.configuration("applicationImplementation").hasFileDependencyOn(target.production)).isFalse()
         assertThat(
             project.configuration("applicationTestFixturesImplementation").hasFileDependencyOn(target.testFixtures!!)
         ).isTrue()

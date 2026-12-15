@@ -1,8 +1,10 @@
 package ch.ergon.arciphant.core
 
 import org.assertj.core.api.Assertions.assertThat
+import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -500,7 +502,104 @@ class ArciphantSettingsPluginTest {
 
         assertThat(result.task(":module:compileApiJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
         assertThat(result.task(":module:jar")).isNull()
+        assertThat(result.task(":module:apiComponentJar")).isNull()
         assertThat(result.task(":application:compileJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+    }
+
+    @Nested
+    inner class SourceSetLayoutClasspaths {
+
+        @BeforeEach
+        fun setUp() {
+            settingsFileWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                val sampleTemplate = template()
+                    .createComponent("api")
+                    .createComponent("domain", dependencies = setOf("api"))
+
+                module("module", template = sampleTemplate)
+                bundle("application")
+                """
+            )
+            buildFileWithJvmPlugins(
+                """
+                ${printFilesTask(project = ":application", configuration = "runtimeClasspath")}
+                ${printFilesTask(project = ":application", configuration = "runtimeClasspathJars")}
+                ${printFilesTask(project = ":module", configuration = "domainTestRuntimeClasspath")}
+                """
+            )
+        }
+
+        @Test
+        fun `it should put the output directories of source set modules on the runtime classpath of bundles`() {
+            val result = gradleRunner.withArguments(":application:printRuntimeClasspath").build()
+
+            assertThat(result.printedFiles()).containsExactlyInAnyOrder(
+                "module/build/classes/java/api",
+                "module/build/resources/api",
+                "module/build/classes/java/domain",
+                "module/build/resources/domain",
+            )
+            assertThat(result.task(":module:apiComponentJar")).isNull()
+            assertThat(result.task(":module:domainComponentJar")).isNull()
+        }
+
+        @Test
+        fun `it should put the jars of source set modules on the runtimeClasspathJars configuration of bundles`() {
+            val result = gradleRunner.withArguments(":application:printRuntimeClasspathJars").build()
+
+            assertThat(result.printedFiles()).containsExactlyInAnyOrder(
+                "module/build/libs/module-api.jar",
+                "module/build/libs/module-domain.jar",
+            )
+            assertThat(result.task(":module:apiComponentJar")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+            assertThat(result.task(":module:domainComponentJar")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
+        fun `it should keep the output directories of other component source sets on their runtime classpath`() {
+            val result = gradleRunner.withArguments(":module:printDomainTestRuntimeClasspath").build()
+
+            // a jar next to the directories would put every class and resource twice on the classpath
+            assertThat(result.printedFiles()).noneMatch { it.endsWith(".jar") }
+            assertThat(result.printedFiles()).contains(
+                "module/build/classes/java/domain",
+                "module/build/resources/domain",
+                "module/build/classes/java/api",
+                "module/build/resources/api",
+            )
+        }
+
+        @Test
+        fun `it should not build jars of component source sets when assembling`() {
+            val result = gradleRunner.withArguments("assemble").build()
+
+            assertThat(result.task(":module:apiComponentJar")).isNull()
+            assertThat(result.task(":module:domainComponentJar")).isNull()
+        }
+
+        /**
+         * Prints the files of the given configuration. The configuration is an input of the task, so that the tasks
+         * building its files run before.
+         */
+        private fun printFilesTask(project: String, configuration: String) =
+            """
+            project("$project") {
+                tasks.register("print${configuration.replaceFirstChar { it.uppercase() }}") {
+                    val files = configurations.named("$configuration")
+                    inputs.files(files)
+                    val root = rootDir
+                    doLast {
+                        files.get().files.forEach { println("FILE " + it.relativeTo(root).invariantSeparatorsPath) }
+                    }
+                }
+            }
+            """
+
+        private fun BuildResult.printedFiles() =
+            output.lines().filter { it.startsWith("FILE ") }.map { it.removePrefix("FILE ") }
     }
 
     @Test
@@ -569,6 +668,8 @@ class ArciphantSettingsPluginTest {
             .isEqualTo(TaskOutcome.SUCCESS)
         assertThat(result.task(":module:compileApplicationTestFixturesKotlin")?.outcome)
             .isEqualTo(TaskOutcome.SUCCESS)
+        // Kotlin adds a task named '<compilation>Jar' to associated compilations, the component jars must not match it
+        assertThat(result.tasks.map { it.path }).noneMatch { it.endsWith("Jar") }
     }
 
     @Nested

@@ -27,7 +27,7 @@ Gradle:
 |--------------------------------|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|
 | Gradle projects                | one per component                                                                               | one per functional module                                          |
 | Gradle plugins per component   | yes — registered in the DSL, see [Using Plugins](/using-plugins)                                | registered in the DSL, applied to the module project               |
-| Artifacts                      | one jar per component, with [qualified names](/additional-settings#qualified-archive-base-name) | no jars — consumers use the compiled component classes             |
+| Artifacts                      | one jar per component, with [qualified names](/additional-settings#qualified-archive-base-name) | compiled component classes; jars only on request, e.g. for Jib     |
 | Tests and test fixtures        | standard Gradle `test` source set; test fixtures via the optional `java-test-fixtures` plugin   | Arciphant creates test and test-fixtures source sets per component |
 | Configuration cache            | supported                                                                                       | supported                                                          |
 | Isolated projects (incubating) | not (yet) supported                                                                             | supported                                                          |
@@ -114,6 +114,17 @@ This creates the Gradle project `:orders` with the following source sets by defa
 
 Other projects consume a component through the compiled classes of its source set, not through a jar — the module's
 `jar` stays empty. Applications packaged with Spring Boot's `bootJar` still contain all component classes.
+
+Tools that package the runtime classpath themselves and expect jars, such as [Jib](https://github.com/GoogleContainerTools/jib),
+can use the `runtimeClasspathJars` configuration that Arciphant adds to every bundle module. It contains the same
+dependencies as `runtimeClasspath`, but with one jar per component (e.g. `orders-domain.jar`) instead of its compiled
+classes. The jars are only built when this configuration is used:
+
+```kotlin build.gradle.kts (bundle module)
+jib {
+    configurationName = "runtimeClasspathJars"
+}
+```
 
 <Expandable title="How test and test fixtures source sets are wired">
 

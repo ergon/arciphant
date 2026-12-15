@@ -45,6 +45,8 @@ internal class SourceSetLayoutConfigurer(
     }
 
     private fun GradleBundleModuleProjectConfig.applyBundleModuleConfig(bundleModuleProject: Project) {
+        bundleModuleProject.configureBundleRuntimeClasspaths()
+
         projectConfigs.filter { module.includes.contains(it.module.reference) }.forEach {
             when (it) {
                 is GradleFunctionalModuleProjectConfig -> {

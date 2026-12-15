@@ -13,19 +13,26 @@ class SourceSetDependencyFactory internal constructor(
 ) {
 
     internal fun addSourceSetDependency(type: DependencyType, sourceSet: SourceSet, dependency: SourceSet) {
-        doAddSourceSetDependency(type, sourceSet, dependency)
+        // through the consumable configuration, so that a bundle can get the jar of the dependency (see sourceSetDependency)
+        doAddSourceSetDependency(type, sourceSet, dependency, project.sourceSetDependency(dependency))
 
         val sourceTestFixtures = sourceSet.testFixturesSourceSet()
         val dependencyTestFixtures = dependency.testFixturesSourceSet()
         if (sourceTestFixtures != null && dependencyTestFixtures != null) {
-            doAddSourceSetDependency(type, sourceTestFixtures, dependencyTestFixtures)
+            // test fixtures are never packaged, so their output directories are sufficient
+            doAddSourceSetDependency(type, sourceTestFixtures, dependencyTestFixtures, dependencyTestFixtures.output)
         }
     }
 
-    private fun doAddSourceSetDependency(type: DependencyType, sourceSet: SourceSet, dependency: SourceSet) {
+    private fun doAddSourceSetDependency(
+        type: DependencyType,
+        sourceSet: SourceSet,
+        dependency: SourceSet,
+        dependencyNotation: Any,
+    ) {
         val dependencyConfiguration = project.dependencyConfiguration(sourceSet, type)
         dependencyConfiguration.extendsFrom(project.apiConfiguration(dependency))
-        project.dependencies.add(dependencyConfiguration.name, dependency.output)
+        project.dependencies.add(dependencyConfiguration.name, dependencyNotation)
         project.extendRuntimeOnly(sourceSet, dependency)
     }
 

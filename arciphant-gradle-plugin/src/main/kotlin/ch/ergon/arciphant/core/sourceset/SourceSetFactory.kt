@@ -3,12 +3,22 @@ package ch.ergon.arciphant.core.sourceset
 import ch.ergon.arciphant.core.GradlePluginIds.IDEA
 import ch.ergon.arciphant.core.GradlePluginIds.JAVA
 import ch.ergon.arciphant.core.GradlePluginIds.KOTLIN_JVM
-import ch.ergon.arciphant.core.SourceSetComponentSettings
 import ch.ergon.arciphant.core.KotlinAssociations
+import ch.ergon.arciphant.core.SourceSetComponentSettings
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
+import org.gradle.api.artifacts.ConfigurablePublishArtifact
+import org.gradle.api.artifacts.ConfigurationVariant
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
+import org.gradle.api.attributes.LibraryElements
+import org.gradle.api.attributes.LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE
+import org.gradle.api.attributes.Usage
+import org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE
+import org.gradle.api.plugins.BasePlugin
 import org.gradle.api.plugins.JavaPlugin
 import org.gradle.api.tasks.SourceSet
+import org.gradle.api.tasks.TaskProvider
+import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.testing.Test
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.gradle.plugins.ide.idea.model.IdeaModel
@@ -46,8 +56,9 @@ internal class SourceSetFactory(
             null
         }
 
-        createConsumableConfigurations(production)
-        testFixtures?.let { createConsumableConfigurations(it) }
+        createProductionConsumableConfigurations(production)
+        testFixtures?.let { createTestFixturesConsumableConfigurations(it) }
+        listOfNotNull(production, testFixtures, test).forEach { project.requestOutputDirectories(it.runtimeClasspathConfigurationName) }
 
         extendSharedConfigurations(production, testFixtures, test)
         attachToLifecycleTasks(production, testFixtures, test)
@@ -56,7 +67,24 @@ internal class SourceSetFactory(
         return ComponentSourceSets(production, testFixtures, test)
     }
 
-    private fun createConsumableConfigurations(sourceSet: SourceSet) {
+    /**
+     * The consumable configurations of a production source set provide its output directories and — only on request —
+     * its jar (see [addVariants]). The jar is needed by tools that package the runtime classpath of a bundle and
+     * expect jars instead of directories (e.g. Jib, see [RUNTIME_CLASSPATH_JARS]).
+     */
+    private fun createProductionConsumableConfigurations(sourceSet: SourceSet) {
+        val (apiElements, runtimeElements) = createConsumableConfigurations(sourceSet)
+        addVariants(apiElements, runtimeElements, sourceSet)
+    }
+
+    /**
+     * Test fixtures only provide their output directories, since they never end up in a packaged bundle.
+     */
+    private fun createTestFixturesConsumableConfigurations(sourceSet: SourceSet) {
+        createConsumableConfigurations(sourceSet).toList().forEach { project.dependencies.add(it.name, sourceSet.output) }
+    }
+
+    private fun createConsumableConfigurations(sourceSet: SourceSet): Pair<Configuration, Configuration> {
         val apiElements = createConsumableConfiguration(
             name = sourceSet.name.apiElementsConfigurationName(),
             description = "API elements of the '${sourceSet.name}' source set.",
@@ -67,8 +95,76 @@ internal class SourceSetFactory(
             description = "Runtime elements of the '${sourceSet.name}' source set.",
             superConfigurations = runtimeConfigurations(sourceSet),
         )
-        listOf(apiElements, runtimeElements).forEach { project.dependencies.add(it.name, sourceSet.output) }
+        return apiElements to runtimeElements
     }
+
+    /**
+     * Provides the output of a production source set in variants, like the `java` plugin does for a project:
+     * - `classes` (usage `java-api`, `LibraryElements.CLASSES`) for compile classpaths.
+     * - `classesAndResources` (usage `java-runtime`, `LibraryElements.CLASSES_AND_RESOURCES`) for runtime classpaths,
+     *   which Arciphant configures to request output directories (see [requestOutputDirectories]).
+     * - `jar` (usage `java-runtime`, `LibraryElements.JAR`) only for configurations explicitly requesting jars. The jar
+     *   is therefore only built if such a configuration is resolved, and not by compiling, testing, running or
+     *   assembling.
+     *
+     * The configurations themselves stay without attributes, so they are still selected by name, and their own
+     * (primary) artifacts are the output directories, as before. The directories are added after evaluation, because
+     * the Kotlin plugin adds its class directory to the source set output only when it is applied.
+     */
+    private fun addVariants(apiElements: Configuration, runtimeElements: Configuration, sourceSet: SourceSet) {
+        val elements = listOf(apiElements, runtimeElements)
+        val classes = apiElements.outgoing.variants.create("classes") {
+            attributes(usage = Usage.JAVA_API, libraryElements = LibraryElements.CLASSES)
+        }
+        val classesAndResources = elements.map {
+            it.outgoing.variants.create("classesAndResources") {
+                attributes(usage = Usage.JAVA_RUNTIME, libraryElements = LibraryElements.CLASSES_AND_RESOURCES)
+            }
+        }
+        val jar = registerJarTask(sourceSet)
+        elements.forEach {
+            it.outgoing.variants.create("jar") {
+                attributes(usage = Usage.JAVA_RUNTIME, libraryElements = LibraryElements.JAR)
+                artifact(jar)
+            }
+        }
+        project.afterEvaluate {
+            val classesDirs = sourceSet.output.classesDirs.files
+            val resourcesDir = sourceSet.output.resourcesDir
+            val directories = classesDirs.map { it to ArtifactTypeDefinition.JVM_CLASS_DIRECTORY } +
+                listOfNotNull(resourcesDir?.let { it to ArtifactTypeDefinition.JVM_RESOURCES_DIRECTORY })
+            elements.forEach { configuration ->
+                directories.forEach { (dir, type) -> configuration.outgoing.artifact(dir) { configure(type, sourceSet) } }
+            }
+            classesDirs.forEach { dir -> classes.artifact(dir) { configure(ArtifactTypeDefinition.JVM_CLASS_DIRECTORY, sourceSet) } }
+            classesAndResources.forEach { variant ->
+                directories.forEach { (dir, type) -> variant.artifact(dir) { configure(type, sourceSet) } }
+            }
+        }
+    }
+
+    private fun ConfigurationVariant.attributes(usage: String, libraryElements: String) {
+        attributes.attribute(USAGE_ATTRIBUTE, project.named<Usage>(usage))
+        attributes.attribute(LIBRARY_ELEMENTS_ATTRIBUTE, project.named<LibraryElements>(libraryElements))
+    }
+
+    private fun ConfigurablePublishArtifact.configure(artifactType: String, sourceSet: SourceSet) {
+        type = artifactType
+        builtBy(sourceSet.output)
+    }
+
+    /**
+     * The jar of a production source set (e.g. `capture-domain.jar`), built by the task `<sourceSet>ComponentJar`. The
+     * task must not be named `<sourceSet>Jar`: the Kotlin plugin uses a task with that name as friend artifact of
+     * associated compilations, so every compilation of a test or test fixtures source set would then build the jar.
+     */
+    private fun registerJarTask(sourceSet: SourceSet): TaskProvider<Jar> =
+        project.tasks.register(sourceSet.getTaskName(null, "componentJar"), Jar::class.java) {
+            description = "Assembles a jar archive containing the classes of the '${sourceSet.name}' source set."
+            group = BasePlugin.BUILD_GROUP
+            archiveAppendix.set(sourceSet.name)
+            from(sourceSet.output)
+        }
 
     private fun createConsumableConfiguration(
         name: String,

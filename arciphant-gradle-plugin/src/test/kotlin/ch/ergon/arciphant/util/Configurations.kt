@@ -11,6 +11,11 @@ fun Configuration.projectDependencyConfigurations() =
 fun Configuration.projectDependencyPaths() =
     dependencies.withType(ProjectDependency::class.java).map { it.path }
 
+/** Dependency on another source set of the same project through its `…ApiElements` configuration. */
+fun Configuration.hasSourceSetDependencyOn(sourceSet: SourceSet) =
+    allDependencies.withType(ProjectDependency::class.java)
+        .any { it.targetConfiguration == "${sourceSet.name}ApiElements" }
+
 fun Configuration.hasFileDependencyOn(sourceSet: SourceSet) =
     dependencies.withType(FileCollectionDependency::class.java)
         .any { it.files.files.containsAll(sourceSet.output.files) }
