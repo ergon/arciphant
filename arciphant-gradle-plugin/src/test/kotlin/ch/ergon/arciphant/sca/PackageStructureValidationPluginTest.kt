@@ -1,5 +1,6 @@
 package ch.ergon.arciphant.sca
 
+import groovy.json.JsonSlurper
 import org.assertj.core.api.Assertions.assertThat
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
@@ -614,6 +615,161 @@ class PackageStructureValidationPluginTest {
             assertThat(result.output).contains("Source file '${invalidFile.path}' has invalid package name.")
             assertThat(result.output).doesNotContain("File_Store${File.separator}web-api${File.separator}src${File.separator}main")
         }
+    }
+
+    @Nested
+    inner class Reports {
+
+        private val reportFolder by lazy { projectFolder.resolve("orders/domain/build/reports/arciphant") }
+        private val sarifFile by lazy { reportFolder.resolve("validatePackageStructure.sarif") }
+        private val codeQualityFile by lazy { reportFolder.resolve("gl-code-quality-report.json") }
+
+        private val invalidFile by lazy {
+            projectFolder.resolve("orders/domain/src/main/java/com/example/other/Order.java")
+        }
+        private val unassignedFile by lazy { projectFolder.resolve("orders/domain/src/other/Unassigned.java") }
+
+        /** A project with an invalid package (declared in line 3) and a file outside of any source set. */
+        private fun projectWithViolations() {
+            settingsFileWithArciphant(
+                """
+                packageStructureValidation {
+                    basePackageName("com.example")
+                }
+
+                module("orders").createComponent("domain")
+                """
+            )
+            buildFileWithJvmPlugins()
+            invalidFile.write(
+                """
+                // license header
+
+                package com.example.other;
+                """
+            )
+            unassignedFile.write("// any content")
+        }
+
+        @Test
+        fun `it should write all violations to the SARIF report`() {
+            projectWithViolations()
+
+            gradleRunner.withArguments("validatePackageStructure").buildAndFail()
+
+            val run = sarifFile.readSarifRun()
+            val driver = run.map("tool").map("driver")
+            assertThat(driver["name"]).isEqualTo("Arciphant")
+            assertThat(driver.list("rules").map { it["id"] })
+                .containsExactly("InvalidPackageName", "SourceFileOutsideSourceSet")
+
+            val results = run.list("results")
+            assertThat(results.map { it["ruleId"] }).containsExactly("InvalidPackageName", "SourceFileOutsideSourceSet")
+            assertThat(results.map { it["level"] }).containsOnly("error")
+            assertThat(results.map { it.map("message")["text"] }).containsExactly(
+                "Source file '${invalidFile.path}' has invalid package name.",
+                "Source file '${unassignedFile.path}' does not belong to any source set.",
+            )
+            val locations = results.map { it.list("locations").single().map("physicalLocation") }
+            assertThat(locations.map { it.map("artifactLocation")["uri"] }).containsExactly(
+                "orders/domain/src/main/java/com/example/other/Order.java",
+                "orders/domain/src/other/Unassigned.java",
+            )
+            assertThat(locations.map { it.map("region")["startLine"] }).containsExactly(3, 1)
+        }
+
+        @Test
+        fun `it should write all violations to the GitLab Code Quality report`() {
+            projectWithViolations()
+
+            gradleRunner.withArguments("validatePackageStructure").buildAndFail()
+
+            val issues = codeQualityFile.readCodeQualityIssues()
+            assertThat(issues.map { it["check_name"] }).containsExactly("InvalidPackageName", "SourceFileOutsideSourceSet")
+            assertThat(issues.map { it["type"] }).containsOnly("issue")
+            assertThat(issues.map { it["severity"] }).containsOnly("critical")
+            assertThat(issues.map { it["description"] }).containsExactly(
+                "Source file '${invalidFile.path}' has invalid package name.",
+                "Source file '${unassignedFile.path}' does not belong to any source set.",
+            )
+            assertThat(issues.map { it.map("location")["path"] }).containsExactly(
+                "orders/domain/src/main/java/com/example/other/Order.java",
+                "orders/domain/src/other/Unassigned.java",
+            )
+            assertThat(issues.map { it.map("location").map("lines")["begin"] }).containsExactly(3, 1)
+            assertThat(issues.map { it["fingerprint"] }).doesNotContainNull().doesNotHaveDuplicates()
+        }
+
+        @Test
+        fun `it should write paths relative to the GitLab project directory`() {
+            projectWithViolations()
+
+            gradleRunner
+                .withEnvironment(System.getenv() + ("CI_PROJECT_DIR" to projectFolder.resolve("orders").path))
+                .withArguments("validatePackageStructure")
+                .buildAndFail()
+
+            val issues = codeQualityFile.readCodeQualityIssues()
+            assertThat(issues.map { it.map("location")["path"] }).containsExactly(
+                "domain/src/main/java/com/example/other/Order.java",
+                "domain/src/other/Unassigned.java",
+            )
+        }
+
+        @Test
+        fun `it should write empty reports for a valid package structure`() {
+            settingsFileWithArciphant(
+                """
+                packageStructureValidation {
+                    basePackageName("com.example")
+                }
+
+                module("orders").createComponent("domain")
+                """
+            )
+            buildFileWithJvmPlugins()
+            sourceFile("orders/domain/src/main/java/com/example/orders/domain/Order.java")
+
+            gradleRunner.withArguments("validatePackageStructure").build()
+
+            assertThat(sarifFile.readSarifRun().list("results")).isEmpty()
+            assertThat(codeQualityFile.readCodeQualityIssues()).isEmpty()
+        }
+
+        @Test
+        fun `it should validate again although nothing changed`() {
+            settingsFileWithArciphant(
+                """
+                packageStructureValidation {
+                    basePackageName("com.example")
+                }
+
+                module("orders").createComponent("domain")
+                """
+            )
+            buildFileWithJvmPlugins()
+            sourceFile("orders/domain/src/main/java/com/example/orders/domain/Order.java")
+            gradleRunner.withArguments("validatePackageStructure").build()
+
+            val result = gradleRunner.withArguments("validatePackageStructure").build()
+
+            assertThat(result.task(":orders:domain:validatePackageStructure")?.outcome)
+                .isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        private fun File.readSarifRun(): Map<*, *> {
+            val report = JsonSlurper().parse(this) as Map<*, *>
+            assertThat(report["version"]).isEqualTo("2.1.0")
+            return report.list("runs").single()
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        private fun File.readCodeQualityIssues() = JsonSlurper().parse(this) as List<Map<*, *>>
+
+        private fun Map<*, *>.map(key: String) = this[key] as Map<*, *>
+
+        @Suppress("UNCHECKED_CAST")
+        private fun Map<*, *>.list(key: String) = this[key] as List<Map<*, *>>
     }
 
     private fun settingsFileWithArciphant(arciphantConfiguration: String) = settingsFile.write(

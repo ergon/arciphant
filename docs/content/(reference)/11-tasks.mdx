@@ -53,6 +53,9 @@ the validation of all subprojects. So a single invocation on the root project va
 ./gradlew validatePackageStructure
 ```
 
+Each project writes its violations to [reports](/validate-project-structure#reports) in `build/reports/arciphant`: a
+SARIF report and a GitLab Code Quality report.
+
 :::tip[Validate on every build]
 To make every build validate the package structure automatically, hook the task into a task of your regular build,
 e.g. compilation. Since the task is registered per project, do this in every project — typically in a convention plugin

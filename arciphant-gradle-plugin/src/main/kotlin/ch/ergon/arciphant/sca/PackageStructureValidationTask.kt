@@ -1,9 +1,13 @@
 package ch.ergon.arciphant.sca
 
+import ch.ergon.arciphant.sca.PackageStructureRule.INVALID_PACKAGE
+import ch.ergon.arciphant.sca.PackageStructureRule.NO_SOURCE_SET
 import ch.ergon.arciphant.util.SimpleTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileTree
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.file.SourceDirectorySet
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.plugins.ExtensionAware
@@ -29,8 +33,11 @@ internal data class ValidatedSourceDirectory(
  * package of that directory. The source directories are the actual directories of the project's source
  * sets, so relocated directories (e.g. via 'customizeAllComponents') are validated at their location.
  * Files under 'src/' that do not belong to any source set are reported as well.
+ *
+ * The violations are written to a SARIF report ([sarifReport]) and a GitLab Code Quality report
+ * ([codeQualityReport]), also when the validation fails.
  */
-@DisableCachingByDefault(because = "The task validates source files and does not produce outputs.")
+@DisableCachingByDefault(because = "The task validates source files; its only outputs are reports.")
 internal abstract class PackageStructureValidationTask @Inject constructor(
     private val objects: ObjectFactory,
 ) : SimpleTask() {
@@ -49,6 +56,25 @@ internal abstract class PackageStructureValidationTask @Inject constructor(
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     val sourceFiles: ConfigurableFileTree = objects.fileTree()
+
+    /** The root project directory; the file locations in the SARIF report are relative to it. */
+    @get:Internal
+    abstract val reportBaseDirectory: DirectoryProperty
+
+    /** The SARIF report with all violations of the project. */
+    @get:OutputFile
+    abstract val sarifReport: RegularFileProperty
+
+    /**
+     * The repository root ('CI_PROJECT_DIR' in GitLab CI, otherwise the root project directory); the file paths in
+     * the GitLab Code Quality report are relative to it.
+     */
+    @get:Internal
+    abstract val codeQualityBaseDirectory: Property<String>
+
+    /** The GitLab Code Quality report with all violations of the project. */
+    @get:OutputFile
+    abstract val codeQualityReport: RegularFileProperty
 
     @TaskAction
     fun validatePackageStructure() {
@@ -74,14 +100,21 @@ internal abstract class PackageStructureValidationTask @Inject constructor(
             }
         }
 
-        invalidPackageFiles.sortedBy { it.path }.forEach {
-            logger.error("Source file '${it.path}' has invalid package name.")
-        }
-        unassignedFiles.sortedBy { it.path }.forEach {
-            logger.error("Source file '${it.path}' does not belong to any source set.")
-        }
-        if (invalidPackageFiles.isNotEmpty() || unassignedFiles.isNotEmpty()) {
-            throw GradleException("There are source files with invalid package names. See error log above.")
+        val violations =
+            invalidPackageFiles.sortedBy { it.path }.map { PackageStructureViolation(it, INVALID_PACKAGE) } +
+                unassignedFiles.sortedBy { it.path }.map { PackageStructureViolation(it, NO_SOURCE_SET) }
+        violations.forEach { logger.error(it.rule.message(it.file)) }
+
+        val sarifFile = sarifReport.get().asFile
+        writePackageStructureSarifReport(sarifFile, reportBaseDirectory.get().asFile, violations)
+        val codeQualityFile = codeQualityReport.get().asFile
+        writePackageStructureCodeQualityReport(codeQualityFile, File(codeQualityBaseDirectory.get()), violations)
+        logger.info("Package structure reports of project '{}' written to '{}'.", projectPath, sarifFile.parentFile)
+
+        if (violations.isNotEmpty()) {
+            throw GradleException(
+                "There are source files with invalid package names. See error log above or report '$sarifFile'."
+            )
         }
         logger.info("Package structure of project '$projectPath' is valid.")
     }
@@ -144,6 +177,8 @@ private fun Project.registerValidatePackageStructureExecutionTask(
         group = GROUP
         description = "Validates the package structure of project '$projectPath'."
         enabled = projectPath !in settings.excludedProjectPaths
+        // not all validated files are task inputs (source directories outside 'src/'), so always validate
+        outputs.upToDateWhen { false }
 
         // resolved lazily: the task is configured after the project is evaluated, so customized source
         // directories and source sets added by plugins are final at that point
@@ -156,6 +191,13 @@ private fun Project.registerValidatePackageStructureExecutionTask(
         excludeResourcesFolders.set(settings.excludeResourcesFolder)
         sourceFiles.from(projectDir)
         sourceFiles.include("src/**")
+        reportBaseDirectory.set(isolated.rootProject.projectDirectory)
+        sarifReport.convention(layout.buildDirectory.file(SARIF_REPORT_PATH))
+        codeQualityBaseDirectory.set(
+            providers.environmentVariable(GITLAB_PROJECT_DIR_VARIABLE)
+                .orElse(isolated.rootProject.projectDirectory.asFile.absolutePath)
+        )
+        codeQualityReport.convention(layout.buildDirectory.file(CODE_QUALITY_REPORT_PATH))
     }
 }
 
@@ -190,3 +232,6 @@ private fun SourceSet.sourceDirectories(): Set<File> {
 
 private const val VALIDATE_PACKAGE_STRUCTURE_TASK = "validatePackageStructure"
 private const val GROUP = "verification"
+private const val SARIF_REPORT_PATH = "reports/arciphant/validatePackageStructure.sarif"
+private const val CODE_QUALITY_REPORT_PATH = "reports/arciphant/gl-code-quality-report.json"
+private const val GITLAB_PROJECT_DIR_VARIABLE = "CI_PROJECT_DIR"
