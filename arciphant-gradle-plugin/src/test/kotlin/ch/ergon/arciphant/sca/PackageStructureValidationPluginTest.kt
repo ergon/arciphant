@@ -757,6 +757,124 @@ class PackageStructureValidationPluginTest {
                 .isEqualTo(TaskOutcome.SUCCESS)
         }
 
+        @Nested
+        inner class AggregatedReports {
+
+            private val rootReportFolder by lazy { projectFolder.resolve("build/reports/arciphant") }
+            private val rootSarifFile by lazy { rootReportFolder.resolve("validatePackageStructure.sarif") }
+            private val rootCodeQualityFile by lazy { rootReportFolder.resolve("gl-code-quality-report.json") }
+
+            /** Two components, each with one invalid file. */
+            private fun projectWithViolationsInTwoProjects() {
+                settingsFileWithArciphant(
+                    """
+                    packageStructureValidation {
+                        basePackageName("com.example")
+                    }
+
+                    module("orders")
+                        .createComponent("domain")
+                        .createComponent("web")
+                    """
+                )
+                buildFileWithJvmPlugins()
+                sourceFile("orders/domain/src/main/java/com/example/other/Order.java")
+                sourceFile("orders/web/src/main/java/com/example/other/OrderController.java")
+            }
+
+            private val domainPath = "orders/domain/src/main/java/com/example/other/Order.java"
+            private val webPath = "orders/web/src/main/java/com/example/other/OrderController.java"
+
+            @Test
+            fun `it should aggregate the violations of all projects in the root project`() {
+                projectWithViolationsInTwoProjects()
+
+                val result = gradleRunner.withArguments("validatePackageStructure", "--continue").buildAndFail()
+
+                assertThat(result.task(":aggregatePackageStructureReports")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+                assertThat(rootCodeQualityFile.readCodeQualityIssues().map { it.map("location")["path"] })
+                    .containsExactly(domainPath, webPath)
+                assertThat(rootSarifFile.readSarifRun().list("results").map { it.uri() })
+                    .containsExactly(domainPath, webPath)
+                // the reports of the projects remain
+                assertThat(codeQualityFile.readCodeQualityIssues().map { it.map("location")["path"] })
+                    .containsExactly(domainPath)
+            }
+
+            @Test
+            fun `it should aggregate the reports also if the build stops at the first failure`() {
+                projectWithViolationsInTwoProjects()
+
+                val result = gradleRunner.withArguments("validatePackageStructure").buildAndFail()
+
+                assertThat(result.task(":aggregatePackageStructureReports")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+                assertThat(rootCodeQualityFile.readCodeQualityIssues()).hasSize(1)
+            }
+
+            @Test
+            fun `it should aggregate only the projects validated in the current build`() {
+                projectWithViolationsInTwoProjects()
+                gradleRunner.withArguments("validatePackageStructure", "--continue").buildAndFail()
+
+                gradleRunner.withArguments(":orders:domain:validatePackageStructure").buildAndFail()
+
+                assertThat(rootCodeQualityFile.readCodeQualityIssues().map { it.map("location")["path"] })
+                    .containsExactly(domainPath)
+            }
+
+            @Test
+            fun `it should write empty aggregated reports for a valid package structure`() {
+                settingsFileWithArciphant(
+                    """
+                    packageStructureValidation {
+                        basePackageName("com.example")
+                    }
+
+                    module("orders").createComponent("domain")
+                    """
+                )
+                buildFileWithJvmPlugins()
+                sourceFile("orders/domain/src/main/java/com/example/orders/domain/Order.java")
+
+                gradleRunner.withArguments("validatePackageStructure").build()
+
+                assertThat(rootSarifFile.readSarifRun().list("results")).isEmpty()
+                assertThat(rootCodeQualityFile.readCodeQualityIssues()).isEmpty()
+            }
+
+            @Test
+            fun `it should provide the aggregated reports to tasks consuming them`() {
+                projectWithViolationsInTwoProjects()
+                buildFile.write(
+                    """
+                    allprojects {
+                        pluginManager.apply("java-library")
+                        repositories { mavenCentral() }
+                    }
+
+                    tasks.register("consumeReports") {
+                        val codeQuality = arciphantReports.codeQuality
+                        val sarif = arciphantReports.sarif
+                        inputs.files(codeQuality, sarif)
+                        doLast {
+                            val text = codeQuality.get().asFile.readText()
+                            println("CONSUMED " + Regex("InvalidPackageName\"").findAll(text).count() + " " + sarif.get().asFile.name)
+                        }
+                    }
+                    """
+                )
+
+                val result = gradleRunner.withArguments("validatePackageStructure", "consumeReports", "--continue")
+                    .buildAndFail()
+
+                assertThat(result.task(":consumeReports")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+                assertThat(result.output).contains("CONSUMED 2 validatePackageStructure.sarif")
+            }
+
+            private fun Map<*, *>.uri() =
+                list("locations").single().map("physicalLocation").map("artifactLocation")["uri"]
+        }
+
         private fun File.readSarifRun(): Map<*, *> {
             val report = JsonSlurper().parse(this) as Map<*, *>
             assertThat(report["version"]).isEqualTo("2.1.0")

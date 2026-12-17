@@ -2,6 +2,8 @@ package ch.ergon.arciphant.sca
 
 import ch.ergon.arciphant.sca.PackageStructureRule.INVALID_PACKAGE
 import ch.ergon.arciphant.sca.PackageStructureRule.NO_SOURCE_SET
+import ch.ergon.arciphant.dsl.ArciphantReports
+import ch.ergon.arciphant.dsl.DefaultArciphantReports
 import ch.ergon.arciphant.util.SimpleTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -76,6 +78,10 @@ internal abstract class PackageStructureValidationTask @Inject constructor(
     @get:OutputFile
     abstract val codeQualityReport: RegularFileProperty
 
+    /** Receives the violations for the aggregated reports of the root project. */
+    @get:Internal
+    abstract val violationCollector: Property<PackageStructureViolationCollector>
+
     @TaskAction
     fun validatePackageStructure() {
         logger.info("Validate package structure of project '$projectPath'.")
@@ -107,9 +113,14 @@ internal abstract class PackageStructureValidationTask @Inject constructor(
         violations.forEach { logger.error(it.message) }
 
         val sarifFile = sarifReport.get().asFile
-        writePackageStructureSarifReport(sarifFile, reportBaseDirectory.get().asFile, violations)
-        val codeQualityFile = codeQualityReport.get().asFile
-        writePackageStructureCodeQualityReport(codeQualityFile, File(codeQualityBaseDirectory.get()), violations)
+        writePackageStructureReports(
+            sarifFile = sarifFile,
+            sarifBaseDirectory = reportBaseDirectory.get().asFile,
+            codeQualityFile = codeQualityReport.get().asFile,
+            codeQualityBaseDirectory = File(codeQualityBaseDirectory.get()),
+            violations = violations,
+        )
+        violationCollector.get().add(projectPath, violations)
         logger.info("Package structure reports of project '{}' written to '{}'.", projectPath, sarifFile.parentFile)
 
         if (violations.isNotEmpty()) {
@@ -161,12 +172,39 @@ internal fun Project.registerValidatePackageStructureTask(
 }
 
 private fun Project.registerValidatePackageStructureAggregateTask() {
+    val validationTaskPaths = subprojects.map { "${it.path}:$VALIDATE_PACKAGE_STRUCTURE_TASK" }
     tasks.register(VALIDATE_PACKAGE_STRUCTURE_TASK) {
         group = GROUP
         description = "Validates the package structure of all projects"
 
-        dependsOn(subprojects.map { "${it.path}:$VALIDATE_PACKAGE_STRUCTURE_TASK" })
+        dependsOn(validationTaskPaths)
     }
+
+    val collector = packageStructureViolationCollector()
+    val aggregationTask = tasks.register(AGGREGATE_REPORTS_TASK, PackageStructureReportAggregationTask::class.java) {
+        group = GROUP
+        description = "Aggregates the package structure reports of all projects validated in this build."
+        // the validations finalize this task; it waits for all of them in the task graph
+        mustRunAfter(validationTaskPaths)
+        outputs.upToDateWhen { false }
+
+        violationCollector.set(collector)
+        usesService(collector)
+        reportBaseDirectory.set(sarifReportBaseDirectory())
+        sarifReport.convention(layout.buildDirectory.file(SARIF_REPORT_PATH))
+        codeQualityBaseDirectory.set(codeQualityReportBaseDirectory())
+        codeQualityReport.convention(layout.buildDirectory.file(CODE_QUALITY_REPORT_PATH))
+    }
+
+    // the providers carry the aggregation task, so consumers get the task ordering from their inputs
+    extensions.add(
+        ArciphantReports::class.java,
+        REPORTS_EXTENSION,
+        DefaultArciphantReports(
+            sarif = aggregationTask.flatMap { it.sarifReport },
+            codeQuality = aggregationTask.flatMap { it.codeQualityReport },
+        ),
+    )
 }
 
 private fun Project.registerValidatePackageStructureExecutionTask(
@@ -174,12 +212,17 @@ private fun Project.registerValidatePackageStructureExecutionTask(
     validatedProject: ValidatedProject?,
 ) {
     val projectPath = path
+    val collector = packageStructureViolationCollector()
     tasks.register(VALIDATE_PACKAGE_STRUCTURE_TASK, PackageStructureValidationTask::class.java) {
         group = GROUP
         description = "Validates the package structure of project '$projectPath'."
         enabled = projectPath !in settings.excludedProjectPaths
         // not all validated files are task inputs (source directories outside 'src/'), so always validate
         outputs.upToDateWhen { false }
+        // a finalizer runs even if the validation fails, so the aggregated reports are always written
+        finalizedBy(":$AGGREGATE_REPORTS_TASK")
+        violationCollector.set(collector)
+        usesService(collector)
 
         // resolved lazily: the task is configured after the project is evaluated, so customized source
         // directories and source sets added by plugins are final at that point
@@ -192,12 +235,9 @@ private fun Project.registerValidatePackageStructureExecutionTask(
         excludeResourcesFolders.set(settings.excludeResourcesFolder)
         sourceFiles.from(projectDir)
         sourceFiles.include("src/**")
-        reportBaseDirectory.set(isolated.rootProject.projectDirectory)
+        reportBaseDirectory.set(sarifReportBaseDirectory())
         sarifReport.convention(layout.buildDirectory.file(SARIF_REPORT_PATH))
-        codeQualityBaseDirectory.set(
-            providers.environmentVariable(GITLAB_PROJECT_DIR_VARIABLE)
-                .orElse(isolated.rootProject.projectDirectory.asFile.absolutePath)
-        )
+        codeQualityBaseDirectory.set(codeQualityReportBaseDirectory())
         codeQualityReport.convention(layout.buildDirectory.file(CODE_QUALITY_REPORT_PATH))
     }
 }
@@ -235,4 +275,5 @@ private const val VALIDATE_PACKAGE_STRUCTURE_TASK = "validatePackageStructure"
 private const val GROUP = "verification"
 private const val SARIF_REPORT_PATH = "reports/arciphant/validatePackageStructure.sarif"
 private const val CODE_QUALITY_REPORT_PATH = "reports/arciphant/gl-code-quality-report.json"
-private const val GITLAB_PROJECT_DIR_VARIABLE = "CI_PROJECT_DIR"
+private const val AGGREGATE_REPORTS_TASK = "aggregatePackageStructureReports"
+private const val REPORTS_EXTENSION = "arciphantReports"

@@ -1,12 +1,12 @@
 ---
 title: Gradle tasks
-description: The tasks Arciphant registers — projectDependencies and validatePackageStructure.
+description: The tasks Arciphant registers — projectDependencies, validatePackageStructure and aggregatePackageStructureReports.
 icon: list-checks
 sidebar:
   label: Tasks
 ---
 
-Arciphant registers two Gradle tasks.
+Arciphant registers the following Gradle tasks.
 
 ## projectDependencies
 
@@ -54,7 +54,8 @@ the validation of all subprojects. So a single invocation on the root project va
 ```
 
 Each project writes its violations to [reports](/validate-project-structure#reports) in `build/reports/arciphant`: a
-SARIF report and a GitLab Code Quality report.
+SARIF report and a GitLab Code Quality report. The root project's task `aggregatePackageStructureReports` finalizes the
+validations and combines their reports into [aggregated reports](/validate-project-structure#aggregated-reports).
 
 :::tip[Validate on every build]
 To make every build validate the package structure automatically, hook the task into a task of your regular build,

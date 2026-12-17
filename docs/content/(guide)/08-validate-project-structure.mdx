@@ -64,18 +64,52 @@ The line of a violation points to the package declaration of Java, Kotlin, Groov
 File paths in the SARIF report are relative to the root project directory. In the GitLab Code Quality report, they are
 relative to the repository root (`CI_PROJECT_DIR`) in a GitLab CI job, otherwise also to the root project directory.
 
-To show the violations in GitLab merge requests, add the reports of all projects to the job running the validation.
-`--continue` validates all projects even if one of them fails:
+### Aggregated reports
+
+The task `aggregatePackageStructureReports` of the root project combines the violations of all projects validated
+in the current build into the same two reports in the root project's `build/reports/arciphant` folder. It finalizes
+every `validatePackageStructure` task, so it runs automatically — also if a validation fails, and also if only a
+single project is validated (then the aggregated reports contain only that project).
+
+GitLab accepts only one Code Quality report per job. To show the violations in GitLab merge requests, use the
+aggregated report in a job of its own. `--continue` validates all projects even if one of them fails:
 
 ```yaml .gitlab-ci.yml
-validate:
+validate-package-structure:
   script:
     - ./gradlew validatePackageStructure --continue
   artifacts:
     when: always
     reports:
-      codequality: "**/build/reports/arciphant/gl-code-quality-report.json"
+      codequality: build/reports/arciphant/gl-code-quality-report.json
 ```
+
+#### Using the aggregated reports in a task
+
+To process the aggregated reports in a task of your own — e.g. to merge the Code Quality report with the reports of
+other tools into the one report of a job — use the extension `arciphantReports` of the root project. Its providers
+`codeQuality` and `sarif` carry the task writing the report: declared as task input, the task runs after the report
+is written, without referring to Arciphant's tasks by name.
+
+```kotlin build.gradle.kts
+tasks.register("codeQuality") {
+    val reports = listOf(
+        arciphantReports.codeQuality,
+        layout.buildDirectory.file("reports/detekt/gl-code-quality-report.json"),
+    )
+    val mergedReport = layout.buildDirectory.file("reports/gl-code-quality-report.json")
+    inputs.files(reports)
+    outputs.file(mergedReport)
+    doLast {
+        // Code Quality reports are JSON arrays
+        val issues = reports.map { it.get().asFile }.filter { it.exists() }.flatMap { JsonSlurper().parse(it) as List<*> }
+        mergedReport.get().asFile.writeText(JsonOutput.toJson(issues))
+    }
+}
+```
+
+Run it together with the validation and `--continue`: `./gradlew validatePackageStructure codeQuality --continue`.
+Run alone, the task gets an aggregated report without violations, since no project was validated in the build.
 
 ## Configuration options
 
