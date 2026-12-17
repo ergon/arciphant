@@ -23,7 +23,7 @@ dependencies {
 }
 
 group = "ch.ergon.arciphant"
-version = "0.2.5"
+version = "0.2.8"
 
 gradlePlugin {
     website = "https://github.com/ergon/arciphant"
