@@ -25,7 +25,16 @@ internal enum class PackageStructureRule(
     fun message(file: File) = "Source file '${file.path}' $messageSuffix"
 }
 
-internal data class PackageStructureViolation(val file: File, val rule: PackageStructureRule)
+/** A violating source file; [expectedPackage] (e.g. 'com.example.orders') is known for invalid packages only. */
+internal data class PackageStructureViolation(
+    val file: File,
+    val rule: PackageStructureRule,
+    val expectedPackage: String? = null,
+) {
+    val message: String
+        get() = rule.message(file) +
+            (expectedPackage?.let { " Expected package '$it' or a subpackage of it." } ?: "")
+}
 
 /**
  * Writes the violations of the package structure validation as a SARIF 2.1.0 report
@@ -65,7 +74,7 @@ internal fun writePackageStructureSarifReport(
                         "ruleId" to violation.rule.id,
                         "ruleIndex" to rules.indexOf(violation.rule),
                         "level" to "error",
-                        "message" to mapOf("text" to violation.rule.message(violation.file)),
+                        "message" to mapOf("text" to violation.message),
                         "locations" to listOf(
                             mapOf(
                                 "physicalLocation" to mapOf(

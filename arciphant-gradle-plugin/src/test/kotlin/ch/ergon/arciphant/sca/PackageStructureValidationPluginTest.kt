@@ -83,8 +83,8 @@ class PackageStructureValidationPluginTest {
                 .isEqualTo(TaskOutcome.FAILED)
             assertThat(result.task(":orders:web:validatePackageStructure")?.outcome)
                 .isEqualTo(TaskOutcome.FAILED)
-            assertThat(result.output).contains("Source file '${wrongModule.path}' has invalid package name.")
-            assertThat(result.output).contains("Source file '${missingComponent.path}' has invalid package name.")
+            assertThat(result.output).contains("Source file '${wrongModule.path}' has invalid package name. Expected package 'com.example.orders.domain' or a subpackage of it.")
+            assertThat(result.output).contains("Source file '${missingComponent.path}' has invalid package name. Expected package 'com.example.orders.web' or a subpackage of it.")
         }
 
         @Test
@@ -667,7 +667,7 @@ class PackageStructureValidationPluginTest {
             assertThat(results.map { it["ruleId"] }).containsExactly("InvalidPackageName", "SourceFileOutsideSourceSet")
             assertThat(results.map { it["level"] }).containsOnly("error")
             assertThat(results.map { it.map("message")["text"] }).containsExactly(
-                "Source file '${invalidFile.path}' has invalid package name.",
+                "Source file '${invalidFile.path}' has invalid package name. Expected package 'com.example.orders.domain' or a subpackage of it.",
                 "Source file '${unassignedFile.path}' does not belong to any source set.",
             )
             val locations = results.map { it.list("locations").single().map("physicalLocation") }
@@ -689,7 +689,7 @@ class PackageStructureValidationPluginTest {
             assertThat(issues.map { it["type"] }).containsOnly("issue")
             assertThat(issues.map { it["severity"] }).containsOnly("critical")
             assertThat(issues.map { it["description"] }).containsExactly(
-                "Source file '${invalidFile.path}' has invalid package name.",
+                "Source file '${invalidFile.path}' has invalid package name. Expected package 'com.example.orders.domain' or a subpackage of it.",
                 "Source file '${unassignedFile.path}' does not belong to any source set.",
             )
             assertThat(issues.map { it.map("location")["path"] }).containsExactly(

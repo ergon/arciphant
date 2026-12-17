@@ -20,7 +20,7 @@ internal fun writePackageStructureCodeQualityReport(
         mapOf(
             "type" to "issue",
             "check_name" to violation.rule.id,
-            "description" to violation.rule.message(violation.file),
+            "description" to violation.message,
             "categories" to listOf("Style"),
             "severity" to "critical",
             // one violation per rule and file, so both identify it — without the line, which may move

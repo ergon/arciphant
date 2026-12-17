@@ -87,7 +87,7 @@ internal abstract class PackageStructureValidationTask @Inject constructor(
         }
         val excludedRoots = excludedSourceRoots.get().map { File(it).toPath() }
 
-        val invalidPackageFiles = mutableListOf<File>()
+        val invalidPackageViolations = mutableListOf<PackageStructureViolation>()
         val unassignedFiles = mutableListOf<File>()
         collectSourceFiles(directories).forEach { file ->
             val path = file.toPath()
@@ -96,14 +96,15 @@ internal abstract class PackageStructureValidationTask @Inject constructor(
             when {
                 directory == null -> unassignedFiles.add(file)
                 directory.resources && excludeResourcesFolders.get() -> {}
-                !directory.containsInExpectedPackage(path) -> invalidPackageFiles.add(file)
+                !directory.containsInExpectedPackage(path) -> invalidPackageViolations.add(
+                    PackageStructureViolation(file, INVALID_PACKAGE, directory.packageSegments.joinToString("."))
+                )
             }
         }
 
-        val violations =
-            invalidPackageFiles.sortedBy { it.path }.map { PackageStructureViolation(it, INVALID_PACKAGE) } +
-                unassignedFiles.sortedBy { it.path }.map { PackageStructureViolation(it, NO_SOURCE_SET) }
-        violations.forEach { logger.error(it.rule.message(it.file)) }
+        val violations = invalidPackageViolations.sortedBy { it.file.path } +
+            unassignedFiles.sortedBy { it.path }.map { PackageStructureViolation(it, NO_SOURCE_SET) }
+        violations.forEach { logger.error(it.message) }
 
         val sarifFile = sarifReport.get().asFile
         writePackageStructureSarifReport(sarifFile, reportBaseDirectory.get().asFile, violations)

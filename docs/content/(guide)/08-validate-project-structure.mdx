@@ -58,6 +58,8 @@ Each violation refers to one of two rules:
 | `InvalidPackageName`         | The source file does not lie below the expected package of its source directory. |
 | `SourceFileOutsideSourceSet` | The source file does not belong to any source set of the project.                |
 
+The message of an `InvalidPackageName` violation names the expected package, e.g.
+`Expected package 'com.company.project.accounting.domain' or a subpackage of it.`
 The line of a violation points to the package declaration of Java, Kotlin, Groovy and Scala files, otherwise to line 1.
 File paths in the SARIF report are relative to the root project directory. In the GitLab Code Quality report, they are
 relative to the repository root (`CI_PROJECT_DIR`) in a GitLab CI job, otherwise also to the root project directory.
