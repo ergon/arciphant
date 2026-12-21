@@ -21,6 +21,7 @@ import ch.ergon.arciphant.core.model.component
 import ch.ergon.arciphant.core.toProjectConfigs
 import ch.ergon.arciphant.dsl.ArciphantDsl
 import ch.ergon.arciphant.util.configuration
+import ch.ergon.arciphant.util.projectDependencyConfigurations
 import ch.ergon.arciphant.util.projectDependencyPaths
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -276,6 +277,71 @@ class ProjectLayoutConfigurerTest {
 
             assertThat(appProject.configuration("implementation").projectDependencyPaths())
                 .containsExactly(":core")
+        }
+
+        @Test
+        fun `it should give the tests access to the test fixtures of every component of an included module`() {
+            val module = domainModule(
+                component(ComponentReference("domain")),
+                component(ComponentReference("api")),
+            )
+            val bundle = bundleModule(module.reference)
+            val bundleProject = javaProject(":bundle")
+            project(":module:domain")
+            project(":module:api")
+
+            configurer(module, bundle).configure(bundleProject)
+
+            val testImplementation = bundleProject.configuration("testImplementation")
+            assertThat(testImplementation.projectDependencyPaths())
+                .containsExactlyInAnyOrder(":module:domain", ":module:api")
+            assertThat(testImplementation.projectDependencyConfigurations())
+                .containsOnly(BUNDLE_TEST_FIXTURES_ELEMENTS)
+        }
+
+        @Test
+        fun `it should give the tests access to the test fixtures of the modules of an included bundle`() {
+            val module = domainModule(component(ComponentReference("domain")))
+            val coreBundle = bundleModule(module.reference, name = "core")
+            val appBundle = bundleModule(coreBundle.reference, name = "app")
+            val appProject = javaProject(":app")
+            project(":core")
+            project(":module:domain")
+
+            configurer(module, coreBundle, appBundle).configure(appProject)
+
+            assertThat(appProject.configuration("testImplementation").projectDependencyPaths())
+                .containsExactly(":module:domain")
+        }
+
+        @Test
+        fun `it should not mirror the bundle dependencies to the test fixtures of the bundle`() {
+            val module = domainModule(component(ComponentReference("domain")))
+            val bundle = bundleModule(module.reference)
+            val bundleProject = javaProject(":bundle")
+            bundleProject.pluginManager.apply("java-test-fixtures")
+            project(":module:domain")
+
+            configurer(module, bundle).configure(bundleProject)
+
+            assertThat(bundleProject.configuration("testFixturesImplementation").projectDependencyPaths()).isEmpty()
+        }
+
+        @Test
+        fun `it should provide the test fixtures of a component for bundles once the java-test-fixtures plugin is applied`() {
+            val module = domainModule(component(ComponentReference("domain")))
+            val componentProject = javaProject(":module:domain")
+
+            configurer(module).configure(componentProject)
+
+            val elements = componentProject.configuration(BUNDLE_TEST_FIXTURES_ELEMENTS)
+            assertThat(elements.isCanBeConsumed).isTrue()
+            assertThat(elements.isCanBeResolved).isFalse()
+            assertThat(elements.dependencies).isEmpty()
+
+            componentProject.pluginManager.apply("java-test-fixtures")
+
+            assertThat(elements.projectDependencyPaths()).containsExactly(":module:domain")
         }
 
         @Test

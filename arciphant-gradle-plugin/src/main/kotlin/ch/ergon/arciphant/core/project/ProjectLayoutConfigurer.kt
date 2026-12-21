@@ -18,8 +18,9 @@ internal class ProjectLayoutConfigurer(
 
     private val projectComponentSettings = settings.projectComponentSettings
 
-    private val libraryComponents = projectConfigs.filterIsInstance<GradleComponentProjectConfig>()
-        .filter { it.module is LibraryModule }
+    private val componentConfigs = projectConfigs.filterIsInstance<GradleComponentProjectConfig>()
+
+    private val libraryComponents = componentConfigs.filter { it.module is LibraryModule }
 
     override fun componentDependencyFactory(project: Project) = project.projectLayoutComponentDependency()
 
@@ -37,7 +38,14 @@ internal class ProjectLayoutConfigurer(
         module.plugin?.applyTo(bundleModuleProject)
 
         projectConfigs.filter { module.includes.contains(it.module.reference) }.forEach {
-            bundleModuleProject.addDependency(type = IMPLEMENTATION, path = it.path)
+            bundleModuleProject.addMainDependency(type = IMPLEMENTATION, path = it.path)
+        }
+
+        // the tests of a bundle get the test fixtures of all components of the bundled modules (also through
+        // included bundles), like the tests of a component get the test fixtures of its dependencies
+        val includedModules = module.includedFunctionalModules()
+        componentConfigs.filter { it.module in includedModules }.forEach {
+            bundleModuleProject.addBundleTestFixturesDependency(it.path)
         }
     }
 
@@ -45,6 +53,8 @@ internal class ProjectLayoutConfigurer(
         // completes component dependencies declared with the 'component' notation in dependencies blocks
         ProjectLayoutComponentDependencyCompleter(componentProject, componentProject.componentDependencyRegistry())
             .register()
+
+        componentProject.createBundleTestFixturesElements()
 
         component.plugin?.applyTo(componentProject)
 

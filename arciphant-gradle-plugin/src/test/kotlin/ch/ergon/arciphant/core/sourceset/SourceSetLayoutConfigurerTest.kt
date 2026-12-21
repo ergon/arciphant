@@ -450,8 +450,72 @@ class SourceSetLayoutConfigurerTest {
         }
 
         @Test
+        fun `it should give the tests access to the test fixtures of every component of an included module`() {
+            val root = ProjectBuilder.builder().withName("root").build()
+            javaProject(root = root)
+            val bundleProject = javaProject(name = "bundle", root = root)
+            val module = domainModule(
+                component(reference = ComponentReference("domain")),
+                component(reference = ComponentReference("api")),
+                component(reference = ComponentReference("web"), withTestFixturesSourceSet = false),
+            )
+            val bundle = BundleModule(
+                reference = ModuleReference(name = "bundle"),
+                plugin = null,
+                includes = setOf(module.reference),
+            )
+
+            SourceSetLayoutConfigurer(
+                settings(),
+                listOf(
+                    GradleFunctionalModuleProjectConfig(GradleProjectPath.of(listOf("module")), module),
+                    GradleBundleModuleProjectConfig(GradleProjectPath.of(listOf("bundle")), bundle),
+                ),
+            ).configure(bundleProject)
+
+            assertThat(bundleProject.configurations.getByName("testImplementation").projectDependencyConfigurations())
+                .containsExactlyInAnyOrder("domainTestFixturesApiElements", "apiTestFixturesApiElements")
+            assertThat(bundleProject.configurations.getByName("testRuntimeOnly").projectDependencyConfigurations())
+                .containsExactlyInAnyOrder("domainTestFixturesRuntimeElements", "apiTestFixturesRuntimeElements")
+        }
+
+        @Test
+        fun `it should give the tests access to the test fixtures of the modules of an included bundle`() {
+            val root = ProjectBuilder.builder().withName("root").build()
+            javaProject(root = root)
+            javaProject(name = "core", root = root)
+            val appProject = javaProject(name = "app", root = root)
+            val module = domainModule(component(reference = ComponentReference("domain")))
+            val coreBundle = BundleModule(
+                reference = ModuleReference(name = "core"),
+                plugin = null,
+                includes = setOf(module.reference),
+            )
+            val appBundle = BundleModule(
+                reference = ModuleReference(name = "app"),
+                plugin = null,
+                includes = setOf(coreBundle.reference),
+            )
+
+            SourceSetLayoutConfigurer(
+                settings(),
+                listOf(
+                    GradleFunctionalModuleProjectConfig(GradleProjectPath.of(listOf("module")), module),
+                    GradleBundleModuleProjectConfig(GradleProjectPath.of(listOf("core")), coreBundle),
+                    GradleBundleModuleProjectConfig(GradleProjectPath.of(listOf("app")), appBundle),
+                ),
+            ).configure(appProject)
+
+            val testImplementation = appProject.configurations.getByName("testImplementation")
+            assertThat(testImplementation.projectDependencyPaths()).containsExactly(":module")
+            assertThat(testImplementation.projectDependencyConfigurations())
+                .containsExactly("domainTestFixturesApiElements")
+        }
+
+        @Test
         fun `it should depend on an included bundle`() {
             val root = ProjectBuilder.builder().withName("root").build()
+            javaProject(root = root)
             javaProject(name = "core", root = root)
             val appProject = javaProject(name = "app", root = root)
             val module = domainModule(component(reference = ComponentReference("domain")))

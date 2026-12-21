@@ -9,6 +9,8 @@ import ch.ergon.arciphant.core.model.DomainModule
 import ch.ergon.arciphant.core.model.LibraryModule
 import ch.ergon.arciphant.util.arciphantError
 import org.gradle.api.Project
+import org.gradle.api.plugins.JavaPlugin.TEST_IMPLEMENTATION_CONFIGURATION_NAME
+import org.gradle.api.plugins.JavaPlugin.TEST_RUNTIME_ONLY_CONFIGURATION_NAME
 
 internal class SourceSetLayoutConfigurer(
     settings: GlobalSettings,
@@ -68,7 +70,34 @@ internal class SourceSetLayoutConfigurer(
             }
         }
 
+        addBundleTestFixturesDependencies(bundleModuleProject)
         applyBundlePlugin(bundleModuleProject)
+    }
+
+    /**
+     * The tests of a bundle get the test fixtures of all components of the bundled modules (also through included
+     * bundles), like the tests of a component get the test fixtures of its dependencies. Test fixtures are never
+     * packaged, so they only end up on the test classpaths of the bundle.
+     */
+    private fun GradleBundleModuleProjectConfig.addBundleTestFixturesDependencies(bundleModuleProject: Project) {
+        val includedModules = module.includedFunctionalModules()
+        projectConfigs.filterIsInstance<GradleFunctionalModuleProjectConfig>()
+            .filter { it.module in includedModules }
+            .forEach { config ->
+                config.module.components
+                    .filter { it.withTestFixturesSourceSet ?: sourceSetComponentSettings.withTestFixturesSourceSet }
+                    .forEach { component ->
+                        val testFixturesName = sourceSetComponentSettings.testFixturesSourceSetName(component.reference.name)
+                        bundleModuleProject.dependencies.add(
+                            TEST_IMPLEMENTATION_CONFIGURATION_NAME,
+                            bundleModuleProject.projectDependency(config.path.value, testFixturesName.apiElementsConfigurationName()),
+                        )
+                        bundleModuleProject.dependencies.add(
+                            TEST_RUNTIME_ONLY_CONFIGURATION_NAME,
+                            bundleModuleProject.projectDependency(config.path.value, testFixturesName.runtimeElementsConfigurationName()),
+                        )
+                    }
+            }
     }
 
     private fun GradleBundleModuleProjectConfig.applyBundlePlugin(bundleModuleProject: Project) {

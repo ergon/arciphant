@@ -1,5 +1,7 @@
 package ch.ergon.arciphant.core
 
+import ch.ergon.arciphant.core.model.BundleModule
+import ch.ergon.arciphant.core.model.FunctionalModule
 import ch.ergon.arciphant.core.model.Module
 import ch.ergon.arciphant.core.model.Plugin
 import org.gradle.api.Project
@@ -21,6 +23,8 @@ internal abstract class LayoutConfigurer(projectConfigs: List<GradleProjectConfi
 
     private val modules: List<Module> = projectConfigs.map { it.module }.distinct()
 
+    private val modulesByReference = modules.associateBy { it.reference }
+
     private val projectConfigsByPath = projectConfigs.associateBy { it.path.value }
 
     fun configure(project: Project) {
@@ -38,6 +42,25 @@ internal abstract class LayoutConfigurer(projectConfigs: List<GradleProjectConfi
     protected abstract fun componentDependencyFactory(project: Project): ComponentDependencyFactory
 
     protected abstract fun doConfigure(project: Project, config: GradleProjectConfig)
+
+    /**
+     * The functional modules of this bundle, including those of included bundles (transitively). A bundle only
+     * depends on the production code of an included bundle, which already bundles its modules — but since a bundle
+     * has no test fixtures of its own, the tests of the bundle get the test fixtures of these modules directly.
+     */
+    protected fun BundleModule.includedFunctionalModules(): Set<FunctionalModule> =
+        includedFunctionalModules(visitedBundles = mutableSetOf())
+
+    private fun BundleModule.includedFunctionalModules(visitedBundles: MutableSet<BundleModule>): Set<FunctionalModule> {
+        if (!visitedBundles.add(this)) return emptySet()
+        return includes.flatMap {
+            when (val module = modulesByReference[it]) {
+                is FunctionalModule -> setOf(module)
+                is BundleModule -> module.includedFunctionalModules(visitedBundles)
+                null -> emptySet()
+            }
+        }.toSet()
+    }
 }
 
 internal fun Plugin.applyTo(project: Project) = project.pluginManager.apply(id)

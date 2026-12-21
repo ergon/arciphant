@@ -507,6 +507,128 @@ class ArciphantSettingsPluginTest {
     }
 
     @Nested
+    inner class BundleTestFixturesTest {
+
+        @Test
+        fun `it should give the bundle tests access to the test fixtures of source set modules`() {
+            settingsFileWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                module("module")
+                    .createComponent("api")
+                    .createComponent("domain", withTestFixturesSourceSet = false)
+                bundle("application")
+                """
+            )
+            buildFileWithJvmPlugins()
+            writeModuleSources(apiFolder = "module/src/api", apiFixturesFolder = "module/src/apiTestFixtures")
+            writeBundleTest()
+
+            val result = gradleRunner.withArguments(":application:test").build()
+
+            assertThat(result.task(":module:compileApiTestFixturesJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+            assertThat(result.task(":application:test")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
+        fun `it should give the bundle tests access to the test fixtures of component projects`() {
+            settingsFileWithArciphant(
+                """
+                module("module")
+                    .createComponent("api")
+                    .createComponent("domain")
+                bundle("application")
+                """
+            )
+            // only the 'api' component has test fixtures, and the bundle itself has none
+            buildFileWithJvmPlugins()
+            projectFolder.resolve("module/api/build.gradle.kts").write(
+                """
+                plugins { `java-test-fixtures` }
+                """
+            )
+            writeModuleSources(apiFolder = "module/api/src/main", apiFixturesFolder = "module/api/src/testFixtures")
+            writeBundleTest()
+
+            val result = gradleRunner.withArguments(":application:test").build()
+
+            assertThat(result.task(":module:api:compileTestFixturesJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+            assertThat(result.task(":application:test")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
+        fun `it should not put the test fixtures on the runtime classpath of the bundle`() {
+            settingsFileWithArciphant(
+                """
+                module("module").createComponent("api")
+                bundle("application")
+                """
+            )
+            buildFileWithJvmPlugins()
+            projectFolder.resolve("module/api/build.gradle.kts").write(
+                """
+                plugins { `java-test-fixtures` }
+                """
+            )
+
+            val result = gradleRunner
+                .withArguments("-q", ":application:dependencies", "--configuration", "runtimeClasspath")
+                .build()
+
+            assertThat(result.output).contains("project ':module:api'")
+            assertThat(result.output).doesNotContain("test-fixtures")
+        }
+
+        private fun writeModuleSources(apiFolder: String, apiFixturesFolder: String) {
+            projectFolder.resolve("$apiFolder/java/example/module/Api.java").write(
+                """
+                package example.module;
+
+                public class Api {}
+                """
+            )
+            projectFolder.resolve("$apiFixturesFolder/java/example/module/ApiFixtures.java").write(
+                """
+                package example.module;
+
+                public class ApiFixtures {
+                    public static Api create() { return new Api(); }
+                }
+                """
+            )
+        }
+
+        private fun writeBundleTest() {
+            projectFolder.resolve("application/build.gradle.kts").write(
+                """
+                dependencies {
+                    testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
+                    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+                }
+                """
+            )
+            projectFolder.resolve("application/src/test/java/example/application/ApplicationTest.java").write(
+                """
+                package example.application;
+
+                import example.module.ApiFixtures;
+                import org.junit.jupiter.api.Test;
+
+                import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+                class ApplicationTest {
+                    @Test
+                    void usesModuleFixtures() {
+                        assertNotNull(ApiFixtures.create());
+                    }
+                }
+                """
+            )
+        }
+    }
+
+    @Nested
     inner class SourceSetLayoutClasspaths {
 
         @BeforeEach

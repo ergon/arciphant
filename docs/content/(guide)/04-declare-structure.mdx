@@ -320,6 +320,12 @@ automatically creates the dependencies for the `testFixtures` source sets betwee
 _application_ component depends on _domain_, the `testFixtures` of `domain` will be usable in `testFixtures` and `test`
 of `application`. Of course, if it is an api dependency, the transitivity is also taken into account.
 
+The tests of a [bundle module](#bundle-modules) can use the test fixtures of all components of the modules it bundles
+(also through included bundles), e.g. for integration tests of the whole application. This only requires
+`java-test-fixtures` in the components that have test fixtures, not in the bundle itself. The test fixtures are only
+added to the test classpaths of the bundle, never to its runtime classpath, so they do not end up in the packaged
+application. The bundle still needs its own test framework dependencies (e.g. JUnit).
+
 :::note[Source set layout]
 This describes the default project layout. In the source set layout, Arciphant creates dedicated production,
 test-fixtures, and test source sets itself; the `java-test-fixtures` plugin is not required.

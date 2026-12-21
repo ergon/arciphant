@@ -130,7 +130,8 @@ jib {
 
 A component's test fixtures depend on its production source set; its tests depend on its test fixtures. Component
 dependencies are mirrored between the corresponding test-fixtures source sets, while test source sets never depend on
-other components' test source sets.
+other components' test source sets. The `test` source set of a bundle module depends on the test fixtures source sets
+of all bundled components.
 
 The source set layout does not require the `java-test-fixtures` plugin. Arciphant also registers one `Test` task per
 component test source set, named exactly like that source set, and attaches it to the module's standard `test` task.
