@@ -2,6 +2,7 @@ package ch.ergon.arciphant.core
 
 import ch.ergon.arciphant.core.ArciphantProjectExtension.Companion.ARCIPHANT_PROJECT_EXTENSION_NAME
 import ch.ergon.arciphant.core.model.*
+import ch.ergon.arciphant.util.arciphantPreconditionError
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.plugins.ExtensionAware
@@ -16,6 +17,7 @@ import java.util.*
  * ```
  * dependencies {
  *     "domainApi"(arciphant.component(module = "exam", component = "api"))
+ *     "domainApi"(arciphant.component("exam:api")) // short form
  * }
  * ```
  *
@@ -43,6 +45,21 @@ open class ArciphantProjectExtension internal constructor(
         val dependency = componentDependencyFactory.create(targetModule, targetComponent)
         registry.register(dependency, targetComponent)
         return dependency
+    }
+
+    /**
+     * Short form of [component] with module and component in one path: `"course:api"`. A leading colon is optional
+     * (`":course:api"`), in the style of Gradle project paths.
+     */
+    fun component(path: String): ProjectDependency {
+        val segments = path.removePrefix(":").split(":")
+        if (segments.size != 2 || segments.any { it.isBlank() }) {
+            arciphantPreconditionError(
+                "invalid component path '$path'. Expected '<module>:<component>', e.g. 'course:api'."
+            )
+        }
+        val (module, component) = segments
+        return component(module = module, component = component)
     }
 
     companion object {

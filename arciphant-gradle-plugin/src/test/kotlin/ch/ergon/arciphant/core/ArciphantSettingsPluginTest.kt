@@ -612,7 +612,7 @@ class ArciphantSettingsPluginTest {
             projectFolder.resolve("e2e/build.gradle.kts").write(
                 """
                 dependencies {
-                    "implementation"(arciphant.component(module = "producer", component = "api"))
+                    "implementation"(arciphant.component(":producer:api"))
                 }
                 """
             )

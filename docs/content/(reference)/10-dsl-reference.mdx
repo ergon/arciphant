@@ -237,3 +237,7 @@ The `arciphant.component(module, component)` function creates a dependency notat
 from the Arciphant configuration. It is available in both component layouts and registered on every Gradle project, 
 but on bundle projects and projects not managed by Arciphant, test fixtures are *not* linked automatically. See
 [Component dependencies in build scripts](/component-layouts#component-dependencies-in-build-scripts).
+
+The short form `arciphant.component(path)` takes module and component as one path, separated by a colon, e.g.
+`arciphant.component("contracts:api")`. A leading colon is optional (`":contracts:api"`), in the style of Gradle
+project paths. Any other number of path segments is an error.

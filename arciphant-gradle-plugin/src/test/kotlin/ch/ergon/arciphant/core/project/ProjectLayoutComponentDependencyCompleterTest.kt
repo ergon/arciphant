@@ -8,13 +8,16 @@ import ch.ergon.arciphant.core.model.Module
 import ch.ergon.arciphant.core.model.ModuleReference
 import ch.ergon.arciphant.core.model.component
 import ch.ergon.arciphant.util.configuration
+import ch.ergon.arciphant.util.dynamicTest
 import ch.ergon.arciphant.util.javaProject
 import ch.ergon.arciphant.util.projectDependencyPaths
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.gradle.api.Project
 import org.gradle.testfixtures.ProjectBuilder
+import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 
 class ProjectLayoutComponentDependencyCompleterTest {
 
@@ -153,6 +156,24 @@ class ProjectLayoutComponentDependencyCompleterTest {
         assertThat(project.configuration("api").projectDependencyPaths()).containsExactly(":exam:api")
         assertThat(project.configuration("testFixturesApi").projectDependencyPaths()).doesNotContain(":exam:api")
     }
+
+    @TestFactory
+    fun `it should resolve the short form with a module and component path`() = dynamicTest(
+        "exam:api" to ":exam:api",
+        ":exam:api" to ":exam:api",
+    ) { createArciphantExtension().component(it).path }
+
+    @TestFactory
+    fun `it should reject an invalid module and component path`() =
+        listOf("exam", "exam:api:extra", "::exam:api", "exam:", ":api", "", ":").map { path ->
+            DynamicTest.dynamicTest("'$path'") {
+                assertThatThrownBy { createArciphantExtension().component(path) }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+                    .hasMessage(
+                        "Arciphant error: invalid component path '$path'. Expected '<module>:<component>', e.g. 'course:api'."
+                    )
+            }
+        }
 
     @Test
     fun `it should reject an unknown target module`() {
