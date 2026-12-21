@@ -345,18 +345,24 @@ class ProjectLayoutConfigurerTest {
         }
 
         @Test
-        fun `it should not provide the component dependency notation in bundle projects`() {
+        fun `it should provide the component dependency notation in bundle projects without completion`() {
             val module = domainModule(component(ComponentReference("domain")))
+            val library = libraryModule(component(ComponentReference("api")))
             val bundle = bundleModule(module.reference)
-            val bundleProject = javaProject(":bundle")
-            val componentProject = javaProject(":module:domain")
-            val configurer = configurer(module, bundle)
+            val bundleProject = javaProject(":bundle").also { it.pluginManager.apply("java-test-fixtures") }
+            javaProject(":module:domain")
+            javaProject(":library:api")
+            configurer(module, library, bundle).configure(bundleProject)
 
-            configurer.configure(bundleProject)
-            configurer.configure(componentProject)
+            val notation = bundleProject.extensions.getByType(ComponentDependencyExtension::class.java)
+                .invoke(module = "library", component = "api")
+            bundleProject.dependencies.add("implementation", notation)
 
-            assertThat(bundleProject.extensions.findByType(ComponentDependencyExtension::class.java)).isNull()
-            assertThat(componentProject.extensions.findByType(ComponentDependencyExtension::class.java)).isNotNull()
+            assertThat(bundleProject.configuration("implementation").projectDependencyPaths())
+                .containsExactly(":module:domain", ":library:api")
+            listOf("testFixturesApi", "testFixturesImplementation", "testImplementation").forEach {
+                assertThat(bundleProject.configuration(it).projectDependencyPaths()).doesNotContain(":library:api")
+            }
         }
     }
 
@@ -371,6 +377,25 @@ class ProjectLayoutConfigurerTest {
             configurer(module).configure(otherProject)
 
             assertThat(otherProject.configuration("implementation").dependencies).isEmpty()
+        }
+
+        @Test
+        fun `it should provide the component dependency notation in unmanaged projects without completion`() {
+            val module = domainModule(component(ComponentReference("api")))
+            javaProject(":module:api")
+            val otherProject = javaProject(":other").also { it.pluginManager.apply("java-test-fixtures") }
+            configurer(module).configure(otherProject)
+
+            val notation = otherProject.extensions.getByType(ComponentDependencyExtension::class.java)
+                .invoke(module = "module", component = "api")
+            otherProject.dependencies.add("implementation", notation)
+
+            assertThat(otherProject.configuration("implementation").projectDependencyPaths())
+                .containsExactly(":module:api")
+            // the java-test-fixtures plugin itself adds the project's own test fixtures to 'testImplementation'
+            listOf("testFixturesApi", "testFixturesImplementation", "testImplementation").forEach {
+                assertThat(otherProject.configuration(it).projectDependencyPaths()).doesNotContain(":module:api")
+            }
         }
 
         @Test

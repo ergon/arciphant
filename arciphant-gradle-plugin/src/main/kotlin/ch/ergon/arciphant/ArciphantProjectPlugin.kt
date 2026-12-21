@@ -24,8 +24,7 @@ class ArciphantProjectPlugin {
                 modules = emptyList(),
                 componentDependencyFactory = project.projectLayoutComponentDependency(),
             )
-            // empty placeholders with the same purpose; in module projects managed by Arciphant (where the
-            // 'component' extension exists), the real extensions are registered by the layout configurer
+            // empty placeholders with the same purpose; in functional modules, the real extensions are registered by the layout configurer
             project.createCustomizeComponentExtensions(sourceSetsByComponentName = emptyMap())
         }
     }

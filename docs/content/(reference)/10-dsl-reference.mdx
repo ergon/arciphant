@@ -234,6 +234,6 @@ dependencies {
 </CodeGroup>
 
 The `component(module, component)` extension creates a dependency notation for a component of another module, resolved
-from the Arciphant configuration. It is registered on every project managed by Arciphant except bundle projects and is
-available in both component layouts — see
+from the Arciphant configuration. It is available in both component layouts and registered on every Gradle project, 
+but on bundle projects and projects not managed by Arciphant, test fixtures are *not* linked automatically. See
 [Component dependencies in build scripts](/component-layouts#component-dependencies-in-build-scripts).

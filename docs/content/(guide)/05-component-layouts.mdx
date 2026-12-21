@@ -359,6 +359,24 @@ can also compile against the target's production classes used in the signatures 
 </Tab>
 </Tabs>
 
+### Bundles and projects not managed by Arciphant
+
+The `component` extension is also available in projects without components of their own: bundle projects and
+projects that are not part of the Arciphant configuration, e.g. an end-to-end test project. A bundle can, for example,
+depend on a single component of a module it does not include:
+
+```kotlin title="build.gradle.kts of a bundle project or a project not managed by Arciphant"
+dependencies {
+    "implementation"(component(module = "contracts", component = "api"))
+}
+```
+
+The dependency is completed only as far as needed to resolve correctly: in the source set layout, Arciphant adds the
+matching runtime dependency to the `runtimeOnly` configuration of the same source set; in the project layout, nothing
+needs to be added. Test fixtures are not linked automatically in these projects — declare them explicitly if needed
+(`testFixtures(project(…))` in the project layout, a dependency on the target's `…TestFixturesApiElements` and
+`…TestFixturesRuntimeElements` configurations in the source set layout).
+
 ## Demo projects
 
 The <a href="https://github.com/ergon/arciphant" target="_blank" rel="noreferrer">Arciphant repository</a> contains

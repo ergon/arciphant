@@ -416,6 +416,90 @@ class SourceSetLayoutConfigurerTest {
     }
 
     @Nested
+    inner class UnmanagedProjectTest {
+
+        private val root = ProjectBuilder.builder().withName("root").build()
+            .also { javaProject(name = "exam", root = it) }
+
+        private val configurer = SourceSetLayoutConfigurer(
+            settings(),
+            listOf(
+                GradleFunctionalModuleProjectConfig(
+                    GradleProjectPath.of(listOf("exam")),
+                    DomainModule(
+                        reference = ModuleReference(name = "exam"),
+                        components = setOf(component(ComponentReference("api"))),
+                    ),
+                ),
+            ),
+        )
+
+        @Test
+        fun `it should provide the component dependency notation in unmanaged projects`() {
+            val project = javaProject(name = "e2e", root = root)
+
+            configurer.configure(project)
+
+            assertThat(project.extensions.findByType(ComponentDependencyExtension::class.java)).isNotNull()
+        }
+
+        @Test
+        fun `it should complete component dependencies with the runtime leg only`() {
+            val project = javaProject(name = "e2e", root = root).also { it.pluginManager.apply("java-test-fixtures") }
+            configurer.configure(project)
+
+            project.dependencies.add("implementation", project.ComponentDependencyFactory(module = "exam", component = "api"))
+
+            assertThat(project.configurations.getByName("implementation").projectDependencyConfigurations())
+                .containsExactly("apiApiElements")
+            assertThat(project.configurations.getByName("runtimeOnly").projectDependencyConfigurations())
+                .containsExactly("apiRuntimeElements")
+            // the java-test-fixtures plugin itself adds the project's own test fixtures to 'testImplementation'
+            listOf("testFixturesApi", "testFixturesImplementation", "testImplementation", "testRuntimeOnly").forEach {
+                assertThat(project.configurations.getByName(it).projectDependencyPaths()).doesNotContain(":exam")
+            }
+        }
+
+        @Test
+        fun `it should complete component dependencies of every source set`() {
+            val project = javaProject(name = "e2e", root = root)
+            configurer.configure(project)
+
+            project.dependencies.add("api", project.ComponentDependencyFactory(module = "exam", component = "api"))
+            project.dependencies.add("testImplementation", project.ComponentDependencyFactory(module = "exam", component = "api"))
+
+            assertThat(project.configurations.getByName("runtimeOnly").projectDependencyConfigurations())
+                .containsExactly("apiRuntimeElements")
+            assertThat(project.configurations.getByName("testImplementation").projectDependencyConfigurations())
+                .containsExactly("apiApiElements")
+            assertThat(project.configurations.getByName("testRuntimeOnly").projectDependencyConfigurations())
+                .containsExactly("apiRuntimeElements")
+        }
+
+        @Test
+        fun `it should defer the completion until a JVM plugin is applied`() {
+            val project = ProjectBuilder.builder().withName("e2e").withParent(root).build()
+            configurer.configure(project)
+
+            project.pluginManager.apply("java-library")
+            project.dependencies.add("implementation", project.ComponentDependencyFactory(module = "exam", component = "api"))
+
+            assertThat(project.configurations.getByName("runtimeOnly").projectDependencyConfigurations())
+                .containsExactly("apiRuntimeElements")
+        }
+
+        @Test
+        fun `it should not complete hand-written project dependencies`() {
+            val project = javaProject(name = "e2e", root = root)
+            configurer.configure(project)
+
+            project.dependencies.add("implementation", project.dependencies.project(":exam", "apiApiElements"))
+
+            assertThat(project.configurations.getByName("runtimeOnly").projectDependencyConfigurations()).isEmpty()
+        }
+    }
+
+    @Nested
     inner class BundleModuleTest {
 
         @Test
@@ -545,9 +629,9 @@ class SourceSetLayoutConfigurerTest {
         }
 
         @Test
-        fun `it should not provide the component dependency notation in bundle projects`() {
+        fun `it should complete component dependencies in bundle projects with the runtime leg only`() {
             val root = ProjectBuilder.builder().withName("root").build()
-            val moduleProject = javaProject(root = root)
+            javaProject(root = root)
             val bundleProject = javaProject(name = "bundle", root = root)
             val module = domainModule(component(ComponentReference("domain")))
             val bundle = BundleModule(
@@ -562,11 +646,19 @@ class SourceSetLayoutConfigurerTest {
                     GradleBundleModuleProjectConfig(GradleProjectPath.of(listOf("bundle")), bundle),
                 ),
             )
-            configurer.configure(moduleProject)
             configurer.configure(bundleProject)
 
-            assertThat(bundleProject.extensions.findByType(ComponentDependencyExtension::class.java)).isNull()
-            assertThat(moduleProject.extensions.findByType(ComponentDependencyExtension::class.java)).isNotNull()
+            bundleProject.dependencies.add(
+                "implementation",
+                bundleProject.ComponentDependencyFactory(module = "module", component = "domain"),
+            )
+
+            assertThat(bundleProject.configurations.getByName("implementation").projectDependencyConfigurations())
+                .containsExactly("domainApiElements")
+            assertThat(bundleProject.configurations.getByName("runtimeOnly").projectDependencyConfigurations())
+                .containsExactly("domainRuntimeElements")
+            assertThat(bundleProject.configurations.getByName("testImplementation").projectDependencyConfigurations())
+                .doesNotContain("domainTestFixturesApiElements")
         }
     }
 

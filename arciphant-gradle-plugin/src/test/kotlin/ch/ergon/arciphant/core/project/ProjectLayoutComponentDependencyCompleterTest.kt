@@ -13,7 +13,6 @@ import ch.ergon.arciphant.util.projectDependencyPaths
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.gradle.api.Project
-import org.gradle.kotlin.dsl.project
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Test
 

@@ -50,6 +50,11 @@ internal fun Project.sourceSetLayoutComponentDependency() = ComponentDependencyF
  * [SourceSetDependencyFactory.completeTestComponentDependency]), but without touching the production source set:
  * only the test code of the source component sees the target.
  *
+ * In a project without components of its own, i.e. a bundle project or a project not managed by Arciphant (see
+ * [registerProjectWithoutComponents]), a component dependency declared in the `api` or `implementation`
+ * configuration of any source set (e.g. `implementation` or `testImplementation`) is only completed with the runtime
+ * leg. Test fixtures are not linked there.
+ *
  * Note: the completion only triggers for eagerly added dependencies. Lazily added dependencies
  * (`addLater`) are realized during dependency resolution, when other configurations can no longer
  * be modified.
@@ -72,6 +77,23 @@ internal class SourceSetLayoutComponentDependencyCompleter(
         }
     }
 
+    /**
+     * Registers the completion in a project without components of its own, for all of its source sets. The
+     * configurations are looked up lazily, since the `api` configurations only exist with the `java-library` plugin
+     * (or the `java-test-fixtures` plugin for the test fixtures source set).
+     */
+    fun registerProjectWithoutComponents() {
+        project.sourceSets().all {
+            val sourceSet = this
+            val configurationNames = setOf(sourceSet.apiConfigurationName, sourceSet.implementationConfigurationName)
+            project.configurations.matching { it.name in configurationNames }.all {
+                dependencies.whenObjectAdded {
+                    if (this is ProjectDependency) completeWithoutComponents(sourceSet, this)
+                }
+            }
+        }
+    }
+
     private fun register(type: DependencyType, sourceSets: ComponentSourceSets) {
         project.dependencyConfiguration(sourceSets.production, type).dependencies.whenObjectAdded {
             if (this is ProjectDependency) complete(type, this, sourceSets)
@@ -87,6 +109,11 @@ internal class SourceSetLayoutComponentDependencyCompleter(
     private fun complete(type: DependencyType, dependency: ProjectDependency, sourceSets: ComponentSourceSets) {
         val target = registry.findComponent(dependency) ?: return
         dependencyFactory.completeComponentDependency(type, sourceSets, dependency.path, target)
+    }
+
+    private fun completeWithoutComponents(sourceSet: SourceSet, dependency: ProjectDependency) {
+        val target = registry.findComponent(dependency) ?: return
+        dependencyFactory.completeRuntimeLeg(sourceSet, dependency.path, target)
     }
 
     private fun completeTest(configuration: Configuration, sourceSet: SourceSet, dependency: ProjectDependency) {

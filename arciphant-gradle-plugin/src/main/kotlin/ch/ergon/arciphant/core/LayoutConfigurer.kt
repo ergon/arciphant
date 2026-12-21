@@ -8,16 +8,17 @@ import org.gradle.api.Project
 
 /**
  * Base of the layout-specific configurers, which apply the configuration derived from the Arciphant
- * settings to the Gradle projects. Projects that are not managed by Arciphant are ignored.
+ * settings to the Gradle projects.
  *
- * For every managed project, the configurer first registers the `component` dependency notation extension,
- * parameterized with the layout-specific [componentDependencyFactory]. Registering it here (instead of in
- * a separate callback) guarantees that the extension exists before anything that relies on it runs: the
- * layout-specific configuration itself (which uses the extension's [ComponentDependencyRegistry]) and the
- * build scripts (including their Kotlin DSL accessor generation). Deliberately, projects where the notation
- * is not supported do not get the extension — using it there would not be completed, so it fails at compile
- * time instead: this applies to unmanaged projects and to bundle projects, which bundle whole modules and
- * must not depend on individual components.
+ * For every project, the configurer first registers the `component` dependency notation extension, parameterized
+ * with the layout-specific [componentDependencyFactory]. Registering it here (instead of in a separate callback)
+ * guarantees that the extension exists before anything that relies on it runs: the layout-specific configuration
+ * itself (which uses the extension's [ComponentDependencyRegistry]) and the build scripts (including their Kotlin DSL
+ * accessor generation).
+ *
+ * In projects without components of their own — bundle projects and projects that are not managed by Arciphant (e.g.
+ * an end-to-end test project) — component dependencies are completed by [configureProjectWithoutComponents]: as far
+ * as needed to resolve correctly, but without linking test fixtures.
  */
 internal abstract class LayoutConfigurer(projectConfigs: List<GradleProjectConfig>) {
 
@@ -28,18 +29,25 @@ internal abstract class LayoutConfigurer(projectConfigs: List<GradleProjectConfi
     private val projectConfigsByPath = projectConfigs.associateBy { it.path.value }
 
     fun configure(project: Project) {
-        val config = projectConfigsByPath[project.path] ?: return
+        val config = projectConfigsByPath[project.path]
+        val withoutComponents = config == null || config is GradleBundleModuleProjectConfig
 
-        if (config !is GradleBundleModuleProjectConfig) {
-            project.extensions.createComponentDependencyExtension(
-                modules = modules,
-                componentDependencyFactory = componentDependencyFactory(project),
-            )
-        }
-        doConfigure(project, config)
+        project.extensions.createComponentDependencyExtension(
+            modules = modules,
+            componentDependencyFactory = componentDependencyFactory(project),
+        )
+
+        if (withoutComponents) configureProjectWithoutComponents(project)
+        if (config != null) doConfigure(project, config)
     }
 
     protected abstract fun componentDependencyFactory(project: Project): ComponentDependencyFactory
+
+    /**
+     * Configures the completion of component dependencies in a project without components of its own (a bundle
+     * project or a project not managed by Arciphant). Its `component` extension is already registered.
+     */
+    protected open fun configureProjectWithoutComponents(project: Project) {}
 
     protected abstract fun doConfigure(project: Project, config: GradleProjectConfig)
 

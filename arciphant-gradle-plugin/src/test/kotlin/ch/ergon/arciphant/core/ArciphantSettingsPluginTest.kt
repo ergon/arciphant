@@ -470,6 +470,173 @@ class ArciphantSettingsPluginTest {
             .isEqualTo(TaskOutcome.SUCCESS)
     }
 
+    @Nested
+    inner class ProjectsWithoutComponentsTest {
+
+        @Test
+        fun `it should let unmanaged projects depend on components in the source set layout`() {
+            settingsFileWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                module("producer")
+                    .createComponent("model")
+                    .createComponent("api", dependencies = setOf("model"))
+                """
+            )
+            settingsFile.appendText("\ninclude(\"e2e\")\n")
+            buildFileWithJvmPlugins()
+            projectFolder.resolve("e2e/build.gradle.kts").write(
+                """
+                dependencies {
+                    "testImplementation"(component(module = "producer", component = "api"))
+                    "testImplementation"("org.junit.jupiter:junit-jupiter:5.11.3")
+                    "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+                }
+                """
+            )
+            projectFolder.resolve("producer/src/model/java/example/producer/Model.java").write(
+                """
+                package example.producer;
+
+                public class Model {}
+                """
+            )
+            projectFolder.resolve("producer/src/api/java/example/producer/Api.java").write(
+                """
+                package example.producer;
+
+                public class Api {
+                    public Object create() { return new Model(); }
+                }
+                """
+            )
+            projectFolder.resolve("e2e/src/test/java/example/e2e/ApiTest.java").write(
+                """
+                package example.e2e;
+
+                import example.producer.Api;
+                import org.junit.jupiter.api.Test;
+
+                import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+                class ApiTest {
+                    @Test
+                    void createsModel() {
+                        // needs the 'model' component at runtime, which only the runtime leg provides
+                        assertNotNull(new Api().create());
+                    }
+                }
+                """
+            )
+
+            val result = gradleRunner.withArguments(":e2e:test").build()
+
+            assertThat(result.task(":e2e:test")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
+        fun `it should let bundle projects depend on components in the source set layout`() {
+            settingsFileWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                module("producer")
+                    .createComponent("model")
+                    .createComponent("api", dependencies = setOf("model"))
+                // the bundle does not include the producer module, so the component dependency is its only access
+                val other = module("other")
+                other.createComponent("api")
+                bundle("application", includes = setOf(other))
+                """
+            )
+            buildFileWithJvmPlugins()
+            projectFolder.resolve("application/build.gradle.kts").write(
+                """
+                dependencies {
+                    "implementation"(component(module = "producer", component = "api"))
+                    "testImplementation"("org.junit.jupiter:junit-jupiter:5.11.3")
+                    "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+                }
+                """
+            )
+            projectFolder.resolve("producer/src/model/java/example/producer/Model.java").write(
+                """
+                package example.producer;
+
+                public class Model {}
+                """
+            )
+            projectFolder.resolve("producer/src/api/java/example/producer/Api.java").write(
+                """
+                package example.producer;
+
+                public class Api {
+                    public Object create() { return new Model(); }
+                }
+                """
+            )
+            projectFolder.resolve("application/src/test/java/example/application/ApiTest.java").write(
+                """
+                package example.application;
+
+                import example.producer.Api;
+                import org.junit.jupiter.api.Test;
+
+                import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+                class ApiTest {
+                    @Test
+                    void createsModel() {
+                        // needs the 'model' component at runtime, which only the runtime leg provides
+                        assertNotNull(new Api().create());
+                    }
+                }
+                """
+            )
+
+            val result = gradleRunner.withArguments(":application:test").build()
+
+            assertThat(result.task(":application:test")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
+        fun `it should let unmanaged projects depend on components in the project layout`() {
+            settingsFileWithArciphant(
+                """
+                module("producer").createComponent("api")
+                """
+            )
+            settingsFile.appendText("\ninclude(\"e2e\")\n")
+            buildFileWithJvmPlugins()
+            projectFolder.resolve("e2e/build.gradle.kts").write(
+                """
+                dependencies {
+                    "implementation"(component(module = "producer", component = "api"))
+                }
+                """
+            )
+            projectFolder.resolve("producer/api/src/main/java/example/producer/Api.java").write(
+                """
+                package example.producer;
+
+                public class Api {}
+                """
+            )
+            projectFolder.resolve("e2e/src/main/java/example/e2e/Client.java").write(
+                """
+                package example.e2e;
+
+                public class Client extends example.producer.Api {}
+                """
+            )
+
+            val result = gradleRunner.withArguments(":e2e:compileJava").build()
+
+            assertThat(result.task(":e2e:compileJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+    }
+
     @Test
     fun `test that bundles consume source set modules`() {
         settingsFileWithArciphant(

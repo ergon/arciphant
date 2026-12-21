@@ -95,6 +95,15 @@ class SourceSetDependencyFactory internal constructor(
         addTargetTestFixturesLegs(configuration, sourceSet, projectPath, component)
     }
 
+    /**
+     * Completes a component dependency declared in a project without components of its own (a bundle project or a
+     * project not managed by Arciphant): adds only the matching `…RuntimeElements` dependency to the source set's
+     * `runtimeOnly` configuration, no test fixtures.
+     */
+    internal fun completeRuntimeLeg(sourceSet: SourceSet, projectPath: String, component: Component) {
+        addRuntimeLeg(sourceSet, projectPath, component.reference.name)
+    }
+
     private fun addRuntimeLeg(sourceSet: SourceSet, projectPath: String, targetSourceSetName: String) {
         project.dependencies.add(
             sourceSet.runtimeOnlyConfigurationName,

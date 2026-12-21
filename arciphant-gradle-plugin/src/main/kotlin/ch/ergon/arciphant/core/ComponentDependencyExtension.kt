@@ -8,8 +8,9 @@ import org.gradle.api.plugins.ExtensionContainer
 import java.util.*
 
 /**
- * Registered as the `component` extension in every project. Its invoke operator creates dependency
- * notations for components of other modules, in the same style as external dependencies:
+ * Registered as the `component` extension in every project, also in projects that are not managed by Arciphant.
+ * Its invoke operator creates dependency notations for components of other modules, in the
+ * same style as external dependencies:
  *
  * ```
  * dependencies {
@@ -20,7 +21,8 @@ import java.util.*
  * Arciphant resolves the target from the module configuration through the layout-specific
  * [ComponentDependencyFactory] and completes the dependency automatically (runtime and test fixtures
  * legs in the source set layout, the test fixtures dependency in the project layout) when it is added
- * to a supported configuration.
+ * to a supported configuration. In a project without components of its own (a bundle project or a project not
+ * managed by Arciphant), only the runtime leg is added (source set layout); test fixtures are not linked.
  */
 open class ComponentDependencyExtension internal constructor(
     private val modules: List<Module>,

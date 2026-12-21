@@ -24,6 +24,22 @@ internal class SourceSetLayoutConfigurer(
 
     override fun componentDependencyFactory(project: Project) = project.sourceSetLayoutComponentDependency()
 
+    /**
+     * A component dependency declared in a project without components of its own (a bundle project or a project not
+     * managed by Arciphant) is completed with the runtime leg only, so that its runtime classpath gets the runtime
+     * dependencies of the target component. Test fixtures are not linked. Deferred like [doConfigure], since the
+     * source sets only exist once the java plugin is applied.
+     */
+    override fun configureProjectWithoutComponents(project: Project) {
+        project.pluginManager.withPlugin(JAVA) {
+            SourceSetLayoutComponentDependencyCompleter(
+                project = project,
+                registry = project.componentDependencyRegistry(),
+                dependencyFactory = SourceSetDependencyFactory(project, sourceSetComponentSettings),
+            ).registerProjectWithoutComponents()
+        }
+    }
+
     override fun doConfigure(project: Project, config: GradleProjectConfig) {
         // This runs in lifecycle.beforeProject, i.e. before any other configuration of the project —
         // including the JVM plugin application that creates the source set container and the 'test'
