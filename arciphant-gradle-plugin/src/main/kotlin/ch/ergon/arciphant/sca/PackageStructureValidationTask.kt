@@ -2,6 +2,7 @@ package ch.ergon.arciphant.sca
 
 import ch.ergon.arciphant.sca.PackageStructureRule.INVALID_PACKAGE
 import ch.ergon.arciphant.sca.PackageStructureRule.NO_SOURCE_SET
+import ch.ergon.arciphant.core.arciphantNestedExtensions
 import ch.ergon.arciphant.dsl.ArciphantReports
 import ch.ergon.arciphant.dsl.DefaultArciphantReports
 import ch.ergon.arciphant.util.SimpleTask
@@ -33,7 +34,7 @@ internal data class ValidatedSourceDirectory(
 /**
  * Validates that every source file lies in one of the project's source directories, below the expected
  * package of that directory. The source directories are the actual directories of the project's source
- * sets, so relocated directories (e.g. via 'customizeAllComponents') are validated at their location.
+ * sets, so relocated directories (e.g. via 'arciphant.customizeAllComponents') are validated at their location.
  * Files under 'src/' that do not belong to any source set are reported as well.
  *
  * The violations are written to a SARIF report ([sarifReport]) and a GitLab Code Quality report
@@ -197,7 +198,7 @@ private fun Project.registerValidatePackageStructureAggregateTask() {
     }
 
     // the providers carry the aggregation task, so consumers get the task ordering from their inputs
-    extensions.add(
+    arciphantNestedExtensions().add(
         ArciphantReports::class.java,
         REPORTS_EXTENSION,
         DefaultArciphantReports(
@@ -276,4 +277,4 @@ private const val GROUP = "verification"
 private const val SARIF_REPORT_PATH = "reports/arciphant/validatePackageStructure.sarif"
 private const val CODE_QUALITY_REPORT_PATH = "reports/arciphant/gl-code-quality-report.json"
 private const val AGGREGATE_REPORTS_TASK = "aggregatePackageStructureReports"
-private const val REPORTS_EXTENSION = "arciphantReports"
+private const val REPORTS_EXTENSION = "reports"

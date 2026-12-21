@@ -59,7 +59,7 @@ class SourceSetDependencyFactory internal constructor(
      * component have a test fixtures source set — the mirrored dependency between the test fixtures source
      * sets. Used by [addComponentDependency] for the dependencies derived from the Arciphant
      * configuration, and by the [SourceSetLayoutComponentDependencyCompleter] for dependencies declared
-     * with the `arciphantComponent` notation in a `dependencies` block.
+     * with the `arciphant.component` notation in a `dependencies` block.
      */
     internal fun completeComponentDependency(
         type: DependencyType,
@@ -79,7 +79,7 @@ class SourceSetDependencyFactory internal constructor(
 
     /**
      * Completes a component dependency declared in a configuration of a test fixtures or test source set (e.g.
-     * `"domainTestFixturesImplementation"(arciphantComponent(module = "exam", component = "api"))`): adds the matching
+     * `"domainTestFixturesImplementation"(arciphant.component(module = "exam", component = "api"))`): adds the matching
      * `…RuntimeElements` dependency and — if the target component has a test fixtures source set — the
      * dependency on the target's test fixtures, to the given [configuration] plus its runtime leg. Unlike
      * [completeComponentDependency], no production source set is involved: the production code of the source

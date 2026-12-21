@@ -50,7 +50,7 @@ internal class ProjectLayoutConfigurer(
     }
 
     private fun GradleComponentProjectConfig.applyComponentConfig(componentProject: Project) {
-        // completes component dependencies declared with the 'component' notation in dependencies blocks
+        // completes component dependencies declared with the 'arciphant.component' notation in dependencies blocks
         ProjectLayoutComponentDependencyCompleter(componentProject, componentProject.componentDependencyRegistry())
             .register()
 

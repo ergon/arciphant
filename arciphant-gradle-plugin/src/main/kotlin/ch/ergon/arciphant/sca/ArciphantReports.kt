@@ -4,15 +4,15 @@ import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
 
 /**
- * The aggregated package structure reports of the root project, available as extension 'arciphantReports' in the
- * root project's build script.
+ * The aggregated package structure reports of the root project, available as extension 'reports' nested in the
+ * 'arciphant' extension of the root project's build script.
  *
  * The providers carry the task that writes the report: a task that declares one of them as input runs after the
  * report is written, without referring to the task by name, e.g.:
  *
  * ```
  * tasks.register("codeQuality") {
- *     val report = arciphantReports.codeQuality
+ *     val report = arciphant.reports.codeQuality
  *     inputs.files(report)
  *     doLast { println(report.get().asFile.readText()) }
  * }

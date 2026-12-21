@@ -88,7 +88,7 @@ module plugin per combination of components.
 
 - The component plugins are applied once the module project has a JVM plugin, right after Arciphant has created the
   component source sets and their dependencies. A component plugin can therefore configure the component through its
-  configurations (e.g. `dbImplementation`) or the [`customizeComponent`](/component-layouts#customizing-source-directories)
+  configurations (e.g. `dbImplementation`) or the [`arciphant.customizeComponent`](/component-layouts#customizing-source-directories)
   extension, but it cannot apply the JVM plugin itself: keep applying it in the `build.gradle.kts` of every module
   project, e.g. through a common module convention plugin.
 - Gradle applies a plugin only once per project. If several components of a module register the same plugin, it is

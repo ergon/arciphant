@@ -417,7 +417,7 @@ class ArciphantSettingsPluginTest {
         projectFolder.resolve("consumer/build.gradle.kts").write(
             """
             dependencies {
-                "applicationImplementation"(arciphantComponent(module = "producer", component = "api"))
+                "applicationImplementation"(arciphant.component(module = "producer", component = "api"))
             }
             """
         )
@@ -489,7 +489,7 @@ class ArciphantSettingsPluginTest {
             projectFolder.resolve("e2e/build.gradle.kts").write(
                 """
                 dependencies {
-                    "testImplementation"(arciphantComponent(module = "producer", component = "api"))
+                    "testImplementation"(arciphant.component(module = "producer", component = "api"))
                     "testImplementation"("org.junit.jupiter:junit-jupiter:5.11.3")
                     "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
                 }
@@ -554,7 +554,7 @@ class ArciphantSettingsPluginTest {
             projectFolder.resolve("application/build.gradle.kts").write(
                 """
                 dependencies {
-                    "implementation"(arciphantComponent(module = "producer", component = "api"))
+                    "implementation"(arciphant.component(module = "producer", component = "api"))
                     "testImplementation"("org.junit.jupiter:junit-jupiter:5.11.3")
                     "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
                 }
@@ -612,7 +612,7 @@ class ArciphantSettingsPluginTest {
             projectFolder.resolve("e2e/build.gradle.kts").write(
                 """
                 dependencies {
-                    "implementation"(arciphantComponent(module = "producer", component = "api"))
+                    "implementation"(arciphant.component(module = "producer", component = "api"))
                 }
                 """
             )
@@ -1137,6 +1137,28 @@ class ArciphantSettingsPluginTest {
     }
 
     @Test
+    fun `test that component source sets cannot be customized in a bundle project`() {
+        settingsFileWithArciphant(
+            """
+            sourceSetComponentLayout()
+
+            module("test").createComponent("domain")
+            bundle("application")
+            """
+        )
+        buildFileWithJvmPlugins()
+        projectFolder.resolve("application/build.gradle.kts").write(
+            """
+            arciphant.customizeAllComponents { }
+            """
+        )
+
+        val result = gradleRunner.withArguments(":application:help").buildAndFail()
+
+        assertThat(result.output).contains("Unresolved reference 'customizeAllComponents'")
+    }
+
+    @Test
     fun `test that component source sets can be customized`() {
         settingsFileWithArciphant(
             """
@@ -1148,13 +1170,13 @@ class ArciphantSettingsPluginTest {
         buildFileWithJvmPlugins()
         projectFolder.resolve("test/build.gradle.kts").write(
             """
-            customizeAllComponents {
+            arciphant.customizeAllComponents {
                 productionSourceSet { sourceSet, componentName ->
                     sourceSet.java.setSrcDirs(listOf("${'$'}componentName/java"))
                     sourceSet.resources.setSrcDirs(listOf("${'$'}componentName/resources"))
                 }
             }
-            customizeComponent("domain") {
+            arciphant.customizeComponent("domain") {
                 testSourceSet { sourceSet ->
                     sourceSet.java.setSrcDirs(listOf("${'$'}componentName/test/java"))
                 }

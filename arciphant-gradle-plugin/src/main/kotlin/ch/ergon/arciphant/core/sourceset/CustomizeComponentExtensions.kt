@@ -2,22 +2,28 @@ package ch.ergon.arciphant.core.sourceset
 
 import ch.ergon.arciphant.core.sourceset.CustomizeAllComponentsExtension.Companion.CUSTOMIZE_ALL_COMPONENTS_EXTENSION_NAME
 import ch.ergon.arciphant.core.sourceset.CustomizeSingleComponentExtension.Companion.CUSTOMIZE_COMPONENT_EXTENSION_NAME
+import ch.ergon.arciphant.core.arciphantNestedExtensions
 import ch.ergon.arciphant.util.arciphantPreconditionError
 import org.gradle.api.Project
 import org.gradle.api.tasks.SourceSet
 
+/**
+ * Nests the `customizeAllComponents` and `customizeComponent` extensions in the `arciphant` project extension.
+ */
 internal fun Project.createCustomizeComponentExtensions(sourceSetsByComponentName: Map<String, ComponentSourceSets>) {
+    val extensions = arciphantNestedExtensions()
     extensions.add(CUSTOMIZE_ALL_COMPONENTS_EXTENSION_NAME, CustomizeAllComponentsExtension(sourceSetsByComponentName))
     extensions.add(CUSTOMIZE_COMPONENT_EXTENSION_NAME, CustomizeSingleComponentExtension(sourceSetsByComponentName))
 }
 
 /**
- * Registered as the `customizeAllComponents` extension in every module project of the source set layout.
+ * Nested as `customizeAllComponents` in the `arciphant` extension of every functional module project of the source
+ * set layout.
  * Configures the source sets of every component of the module — typically used in a precompiled script
  * plugin, where the extension accessor makes it available without imports:
  *
  * ```
- * customizeAllComponents {
+ * arciphant.customizeAllComponents {
  *     productionSourceSet { sourceSet, componentName ->
  *         sourceSet.java.setSrcDirs(listOf("$componentName/java"))
  *     }
@@ -57,11 +63,12 @@ open class CustomizeAllComponentsExtension internal constructor(
 }
 
 /**
- * Registered as the `customizeComponent` extension in every module project of the source set layout.
+ * Nested as `customizeComponent` in the `arciphant` extension of every functional module project of the source set
+ * layout.
  * Its invoke operator configures the source sets of a single component, selected by name:
  *
  * ```
- * customizeComponent("domain") {
+ * arciphant.customizeComponent("domain") {
  *     productionSourceSet { sourceSet ->
  *         sourceSet.java.setSrcDirs(listOf("domain/java"))
  *     }

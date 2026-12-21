@@ -295,7 +295,7 @@ class PackageStructureValidationPluginTest {
             buildFileWithJvmPlugins()
             projectFolder.resolve("orders/build.gradle.kts").write(
                 """
-                customizeAllComponents {
+                arciphant.customizeAllComponents {
                     productionSourceSet { sourceSet, componentName ->
                         sourceSet.java.setSrcDirs(listOf("${'$'}componentName/java"))
                     }
@@ -853,8 +853,8 @@ class PackageStructureValidationPluginTest {
                     }
 
                     tasks.register("consumeReports") {
-                        val codeQuality = arciphantReports.codeQuality
-                        val sarif = arciphantReports.sarif
+                        val codeQuality = arciphant.reports.codeQuality
+                        val sarif = arciphant.reports.sarif
                         inputs.files(codeQuality, sarif)
                         doLast {
                             val text = codeQuality.get().asFile.readText()

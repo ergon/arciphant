@@ -58,7 +58,7 @@ class ArciphantProjectPluginTest {
             }
 
             dependencies {
-                "applicationImplementation"(arciphantComponent(module = "producer", component = "api"))
+                "applicationImplementation"(arciphant.component(module = "producer", component = "api"))
             }
             """
         )
@@ -95,6 +95,68 @@ class ArciphantProjectPluginTest {
     }
 
     @Test
+    fun `test that a precompiled script plugin using the component DSL can be applied to a bundle project`() {
+        settingsFile.write(
+            """
+            pluginManagement {
+                includeBuild("build-logic")
+            }
+
+            plugins {
+                id("ch.ergon.arciphant")
+            }
+
+            arciphant {
+                sourceSetComponentLayout()
+
+                module("producer").createComponent("api")
+                bundle("application")
+            }
+            """
+        )
+        buildLogicWithConventionPlugin(
+            """
+            plugins {
+                id("ch.ergon.arciphant")
+                `java-library`
+            }
+
+            dependencies {
+                "implementation"(arciphant.component(module = "producer", component = "api"))
+            }
+            """
+        )
+        buildFileWithJvmPlugins()
+        projectFolder.resolve("application/build.gradle.kts").write(
+            """
+            plugins {
+                id("arciphant-convention")
+            }
+            """
+        )
+        projectFolder.resolve("producer/src/api/java/example/producer/Api.java").write(
+            """
+            package example.producer;
+
+            public class Api {}
+            """
+        )
+        projectFolder.resolve("application/src/main/java/example/application/Application.java").write(
+            """
+            package example.application;
+
+            import example.producer.Api;
+
+            public class Application extends Api {}
+            """
+        )
+
+        val result = gradleRunner.withArguments(":application:compileJava").build()
+
+        assertThat(result.task(":application:compileJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+    }
+
+    @Test
     fun `test that component DSL can be used in a precompiled script plugin`() {
         settingsFile.write(
             """
@@ -120,7 +182,7 @@ class ArciphantProjectPluginTest {
             }
 
             dependencies {
-                "implementation"(arciphantComponent(module = "producer", component = "api"))
+                "implementation"(arciphant.component(module = "producer", component = "api"))
             }
             """
         )
@@ -182,12 +244,12 @@ class ArciphantProjectPluginTest {
                 `java-library`
             }
 
-            customizeAllComponents {
+            arciphant.customizeAllComponents {
                 productionSourceSet { sourceSet, componentName ->
                     sourceSet.java.setSrcDirs(listOf("${'$'}componentName/java"))
                 }
             }
-            customizeComponent("domain") {
+            arciphant.customizeComponent("domain") {
                 testSourceSet { sourceSet ->
                     sourceSet.java.setSrcDirs(listOf("${'$'}componentName/test/java"))
                 }

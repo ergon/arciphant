@@ -210,12 +210,14 @@ shows friend dependencies in a complete build.
 ### Customizing source directories
 
 The component source sets can be customized per module project — in its `build.gradle.kts` or in a
-convention plugin. Arciphant registers two extensions in every <Tooltip headline="Functional module" tip="Domain and library modules — modules that consist of components. Bundle modules are not functional modules." cta="Concepts" href="/concepts#module">functional module</Tooltip> project to do so:
+convention plugin. Arciphant nests two extensions in the `arciphant` extension of every <Tooltip headline="Functional module" tip="Domain and library modules — modules that consist of components. Bundle modules are not functional modules." cta="Concepts" href="/concepts#module">functional module</Tooltip> project to do so:
 
-| Extension                | Description                                       |
-|--------------------------|---------------------------------------------------|
-| `customizeAllComponents` | Customize source sets of all components           |
-| `customizeComponent`     | Customize source sets of one particular component |
+| Extension                          | Description                                       |
+|------------------------------------|---------------------------------------------------|
+| `arciphant.customizeAllComponents` | Customize source sets of all components           |
+| `arciphant.customizeComponent`     | Customize source sets of one particular component |
+
+They exist only in functional module (not bundle module) projects of the source set layout.
 
 Both extensions provide the following methods, each taking a lambda that customizes the respective source set:
 
@@ -233,7 +235,7 @@ Example:
 
 ```kotlin title="build.gradle.kts or a precompiled script plugin"
 // all components of the module
-customizeAllComponents {
+arciphant.customizeAllComponents {
     productionSourceSet { sourceSet, componentName ->
         sourceSet.java.setSrcDirs(listOf("$componentName/java"))
         sourceSet.resources.setSrcDirs(listOf("$componentName/resources"))
@@ -247,7 +249,7 @@ customizeAllComponents {
 }
 
 // a single component, selected by name
-customizeComponent("domain") {
+arciphant.customizeComponent("domain") {
     productionSourceSet { sourceSet ->
         sourceSet.java.setSrcDirs(listOf("domain/java"))
     }
@@ -307,9 +309,9 @@ source set of the module project. Do not put code into these two source sets; us
 ## Component dependencies in build scripts
 
 A component of another module can be referenced by the module and component names of the Arciphant configuration,
-directly in the `dependencies` block — in the same style as external dependencies. The `arciphantComponent` extension registered
-by Arciphant creates the dependency notation; it is available in both component layouts. Arciphant resolves the target
-Gradle project path from the module configuration, so no project path has to be spelled out, and completes the
+directly in the `dependencies` block — in the same style as external dependencies. The function `component` of the
+`arciphant` extension registered by Arciphant creates the dependency notation; it is available in both component
+layouts. Arciphant resolves the target Gradle project path from the module configuration, so no project path has to be spelled out, and completes the
 dependency automatically:
 
 <Tabs>
@@ -317,7 +319,7 @@ dependency automatically:
 
 ```kotlin title="build.gradle.kts of the component project"
 dependencies {
-    "implementation"(arciphantComponent(module = "contracts", component = "api"))
+    "implementation"(arciphant.component(module = "contracts", component = "api"))
 }
 ```
 
@@ -334,7 +336,7 @@ code: Arciphant adds the dependency on the target's test fixtures to the same co
 
 ```kotlin title="build.gradle.kts of the module project"
 dependencies {
-    "applicationImplementation"(arciphantComponent(module = "contracts", component = "api"))
+    "applicationImplementation"(arciphant.component(module = "contracts", component = "api"))
 }
 ```
 
@@ -347,7 +349,7 @@ The notation can also be used in the `api` or `implementation` configuration of 
 
 ```kotlin title="build.gradle.kts of the module project"
 dependencies {
-    "dbTestFixturesImplementation"(arciphantComponent(module = "contracts", component = "db"))
+    "dbTestFixturesImplementation"(arciphant.component(module = "contracts", component = "db"))
 }
 ```
 
@@ -361,13 +363,13 @@ can also compile against the target's production classes used in the signatures 
 
 ### Bundles and projects not managed by Arciphant
 
-The `arciphantComponent` extension is also available in projects without components of their own: bundle projects and
+The `arciphant.component` function is also available in projects without components of their own: bundle projects and
 projects that are not part of the Arciphant configuration, e.g. an end-to-end test project. A bundle can, for example,
 depend on a single component of a module it does not include:
 
 ```kotlin title="build.gradle.kts of a bundle project or a project not managed by Arciphant"
 dependencies {
-    "implementation"(arciphantComponent(module = "contracts", component = "api"))
+    "implementation"(arciphant.component(module = "contracts", component = "api"))
 }
 ```
 

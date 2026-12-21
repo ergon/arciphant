@@ -1,6 +1,7 @@
 package ch.ergon.arciphant.core.sourceset
 
-import ch.ergon.arciphant.core.ComponentDependencyExtension
+import ch.ergon.arciphant.core.ArciphantProjectExtension
+import ch.ergon.arciphant.core.arciphantNestedExtensions
 import ch.ergon.arciphant.core.GlobalSettings
 import ch.ergon.arciphant.core.GlobalSettingsRepository
 import ch.ergon.arciphant.core.GradleBundleModuleProjectConfig
@@ -286,7 +287,7 @@ class SourceSetLayoutConfigurerTest {
             assertThat(configurationsSeenByPlugin).contains("domainImplementation", "apiImplementation", "domainTestFixturesImplementation")
             assertThat(project.configurations.getByName("domainImplementation").extendsFrom)
                 .contains(project.configurations.getByName("apiApi"))
-            assertThat(project.extensions.findByName(CUSTOMIZE_COMPONENT_EXTENSION_NAME)).isNotNull()
+            assertThat(project.arciphantNestedExtensions().findByName(CUSTOMIZE_COMPONENT_EXTENSION_NAME)).isNotNull()
         }
 
         @Test
@@ -440,7 +441,7 @@ class SourceSetLayoutConfigurerTest {
 
             configurer.configure(project)
 
-            assertThat(project.extensions.findByType(ComponentDependencyExtension::class.java)).isNotNull()
+            assertThat(project.extensions.findByType(ArciphantProjectExtension::class.java)).isNotNull()
         }
 
         @Test
@@ -807,15 +808,15 @@ class SourceSetLayoutConfigurerTest {
                 listOf(GradleBundleModuleProjectConfig(GradleProjectPath.of(listOf("bundle")), bundle)),
             ).configure(project)
 
-            assertThat(project.extensions.findByName(CUSTOMIZE_ALL_COMPONENTS_EXTENSION_NAME)).isNull()
-            assertThat(project.extensions.findByName(CUSTOMIZE_COMPONENT_EXTENSION_NAME)).isNull()
+            assertThat(project.arciphantNestedExtensions().findByName(CUSTOMIZE_ALL_COMPONENTS_EXTENSION_NAME)).isNull()
+            assertThat(project.arciphantNestedExtensions().findByName(CUSTOMIZE_COMPONENT_EXTENSION_NAME)).isNull()
         }
 
         private fun Project.customizeAllComponents() =
-            extensions.getByName(CUSTOMIZE_ALL_COMPONENTS_EXTENSION_NAME) as CustomizeAllComponentsExtension
+            arciphantNestedExtensions().getByName(CUSTOMIZE_ALL_COMPONENTS_EXTENSION_NAME) as CustomizeAllComponentsExtension
 
         private fun Project.customizeComponent() =
-            extensions.getByName(CUSTOMIZE_COMPONENT_EXTENSION_NAME) as CustomizeSingleComponentExtension
+            arciphantNestedExtensions().getByName(CUSTOMIZE_COMPONENT_EXTENSION_NAME) as CustomizeSingleComponentExtension
     }
 
     private fun javaProject(
@@ -827,7 +828,7 @@ class SourceSetLayoutConfigurerTest {
     }
 
     private fun Project.ComponentDependencyFactory(module: String, component: String) =
-        extensions.getByType(ComponentDependencyExtension::class.java).invoke(module = module, component = component)
+        extensions.getByType(ArciphantProjectExtension::class.java).component(module = module, component = component)
 
     private fun settings(configure: ArciphantDsl.() -> Unit = {}) = GlobalSettingsRepository(
         ArciphantDsl().apply {

@@ -213,27 +213,27 @@ extended templates.
 
 ## Dependencies in build scripts
 
-### arciphantComponent
+### arciphant.component
 
 <CodeGroup>
 
 ```kotlin title="Project layout"
 // build.gradle.kts of the component project
 dependencies {
-    "implementation"(arciphantComponent(module = "contracts", component = "api"))
+    "implementation"(arciphant.component(module = "contracts", component = "api"))
 }
 ```
 
 ```kotlin title="Source set layout"
 // build.gradle.kts of the module project
 dependencies {
-    "applicationImplementation"(arciphantComponent(module = "contracts", component = "api"))
+    "applicationImplementation"(arciphant.component(module = "contracts", component = "api"))
 }
 ```
 
 </CodeGroup>
 
-The `arciphantComponent(module, component)` extension creates a dependency notation for a component of another module, resolved
+The `arciphant.component(module, component)` function creates a dependency notation for a component of another module, resolved
 from the Arciphant configuration. It is available in both component layouts and registered on every Gradle project, 
 but on bundle projects and projects not managed by Arciphant, test fixtures are *not* linked automatically. See
 [Component dependencies in build scripts](/component-layouts#component-dependencies-in-build-scripts).

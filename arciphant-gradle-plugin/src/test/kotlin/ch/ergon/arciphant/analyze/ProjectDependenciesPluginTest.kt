@@ -63,7 +63,7 @@ class ProjectDependenciesPluginTest {
         projectFolder.resolve("consumer/build.gradle.kts").write(
             """
             dependencies {
-                "applicationImplementation"(arciphantComponent(module = "producer", component = "api"))
+                "applicationImplementation"(arciphant.component(module = "producer", component = "api"))
             }
             """
         )

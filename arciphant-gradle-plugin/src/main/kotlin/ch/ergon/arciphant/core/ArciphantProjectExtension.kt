@@ -1,20 +1,21 @@
 package ch.ergon.arciphant.core
 
-import ch.ergon.arciphant.core.ComponentDependencyExtension.Companion.COMPONENT_EXTENSION_NAME
+import ch.ergon.arciphant.core.ArciphantProjectExtension.Companion.ARCIPHANT_PROJECT_EXTENSION_NAME
 import ch.ergon.arciphant.core.model.*
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.plugins.ExtensionContainer
 import java.util.*
 
 /**
- * Registered as the `arciphantComponent` extension in every project, also in projects that are not managed by Arciphant.
- * Its invoke operator creates dependency notations for components of other modules, in the
- * same style as external dependencies:
+ * Registered as the `arciphant` extension in every project, also in projects that are not managed by Arciphant.
+ * Its [component] function creates dependency notations for components of other modules, in the same style as
+ * external dependencies:
  *
  * ```
  * dependencies {
- *     "domainApi"(arciphantComponent(module = "exam", component = "api"))
+ *     "domainApi"(arciphant.component(module = "exam", component = "api"))
  * }
  * ```
  *
@@ -23,14 +24,20 @@ import java.util.*
  * legs in the source set layout, the test fixtures dependency in the project layout) when it is added
  * to a supported configuration. In a project without components of its own (a bundle project or a project not
  * managed by Arciphant), only the runtime leg is added (source set layout); test fixtures are not linked.
+ *
+ * Features that only make sense in some projects are registered as nested extensions, so that the Kotlin DSL
+ * accessors exist exactly where they can be used: `customizeComponent` and `customizeAllComponents` in the
+ * functional module projects of the source set layout, `reports` in the root project. Being nested (instead of
+ * using a project-specific type of this extension), the `arciphant` accessor of a precompiled script plugin works
+ * in every project the plugin is applied to.
  */
-open class ComponentDependencyExtension internal constructor(
+open class ArciphantProjectExtension internal constructor(
     private val modules: List<Module>,
     internal val registry: ComponentDependencyRegistry,
     private val componentDependencyFactory: ComponentDependencyFactory,
 ) {
 
-    operator fun invoke(module: String, component: String): ProjectDependency {
+    fun component(module: String, component: String): ProjectDependency {
         val targetModule = modules.getByName(module)
         val targetComponent = targetModule.getComponent(component)
         val dependency = componentDependencyFactory.create(targetModule, targetComponent)
@@ -39,24 +46,37 @@ open class ComponentDependencyExtension internal constructor(
     }
 
     companion object {
-        internal const val COMPONENT_EXTENSION_NAME = "arciphantComponent"
+        internal const val ARCIPHANT_PROJECT_EXTENSION_NAME = "arciphant"
     }
 }
 
-internal fun ExtensionContainer.createComponentDependencyExtension(
+/**
+ * Registers the `arciphant` extension, unless it already exists. Created through Gradle (instead of added as an
+ * instance), so that the extension is [ExtensionAware] and can carry the nested extensions.
+ */
+internal fun Project.createArciphantProjectExtension(
     modules: List<Module>,
     componentDependencyFactory: ComponentDependencyFactory,
 ) {
-    add(
-        COMPONENT_EXTENSION_NAME,
-        ComponentDependencyExtension(
-            modules = modules,
-            registry = ComponentDependencyRegistry(),
-            componentDependencyFactory = componentDependencyFactory,
-        )
+    if (hasArciphantProjectExtension()) return
+    extensions.create(
+        ARCIPHANT_PROJECT_EXTENSION_NAME,
+        ArciphantProjectExtension::class.java,
+        modules,
+        ComponentDependencyRegistry(),
+        componentDependencyFactory,
     )
 }
 
+internal fun Project.hasArciphantProjectExtension(): Boolean =
+    extensions.findByName(ARCIPHANT_PROJECT_EXTENSION_NAME) != null
+
+internal fun Project.arciphantProjectExtension(): ArciphantProjectExtension =
+    extensions.getByType(ArciphantProjectExtension::class.java)
+
+/** The container of the extensions nested in the `arciphant` extension. */
+internal fun Project.arciphantNestedExtensions(): ExtensionContainer =
+    (arciphantProjectExtension() as ExtensionAware).extensions
 
 /**
  * Creates the layout-specific project dependency for a component of another module.
@@ -84,4 +104,4 @@ internal class ComponentDependencyRegistry {
 }
 
 internal fun Project.componentDependencyRegistry(): ComponentDependencyRegistry =
-    extensions.getByType(ComponentDependencyExtension::class.java).registry
+    arciphantProjectExtension().registry

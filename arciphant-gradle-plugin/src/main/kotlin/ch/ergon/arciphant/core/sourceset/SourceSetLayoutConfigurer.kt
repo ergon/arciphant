@@ -137,7 +137,7 @@ internal class SourceSetLayoutConfigurer(
 
         val dependencyFactory = SourceSetDependencyFactory(moduleProject, sourceSetComponentSettings)
 
-        // completes component dependencies declared with the 'component' notation in dependencies blocks
+        // completes component dependencies declared with the 'arciphant.component' notation in dependencies blocks
         val dependencyCompleter = SourceSetLayoutComponentDependencyCompleter(
             project = moduleProject,
             registry = moduleProject.componentDependencyRegistry(),
@@ -184,7 +184,7 @@ internal class SourceSetLayoutConfigurer(
      * Gradle plugins can only be applied to projects, so the plugins of all components are applied to the module
      * project — each plugin once, even if several components register it. They are applied last, so that they can
      * rely on everything Arciphant creates for the components: the source sets and their configurations (e.g.
-     * `dbImplementation`), the component dependencies and the `customizeComponent` extensions.
+     * `dbImplementation`), the component dependencies and the `arciphant.customizeComponent` extensions.
      */
     private fun GradleFunctionalModuleProjectConfig.applyComponentPlugins(moduleProject: Project) {
         module.components.mapNotNull { it.plugin }.distinct().forEach { it.applyTo(moduleProject) }

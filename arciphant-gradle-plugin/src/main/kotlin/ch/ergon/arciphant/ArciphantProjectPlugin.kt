@@ -1,8 +1,8 @@
 package ch.ergon.arciphant
 
 import ch.ergon.arciphant.ArciphantPlugin.Companion.logger
-import ch.ergon.arciphant.core.ComponentDependencyExtension.Companion.COMPONENT_EXTENSION_NAME
-import ch.ergon.arciphant.core.createComponentDependencyExtension
+import ch.ergon.arciphant.core.createArciphantProjectExtension
+import ch.ergon.arciphant.core.hasArciphantProjectExtension
 import ch.ergon.arciphant.core.project.projectLayoutComponentDependency
 import ch.ergon.arciphant.core.sourceset.createCustomizeComponentExtensions
 import org.gradle.api.Project
@@ -13,24 +13,20 @@ import org.gradle.api.Project
 class ArciphantProjectPlugin {
 
     fun apply(project: Project) {
-        if (!project.hasExtension(COMPONENT_EXTENSION_NAME)) {
+        if (!project.hasArciphantProjectExtension()) {
             if (!project.isKotlinDslAccessorGenerationProject()) {
                 logger.warn("Arciphant was applied to project '${project.path}', but the Arciphant settings plugin\n" +
                         "was not applied to this build. Apply 'ch.ergon.arciphant' in settings.gradle(.kts).")
             }
             // the extension is never actually reached with an empty module list — the extension only exists to make
             // the Kotlin DSL accessor available in precompiled script plugins
-            project.extensions.createComponentDependencyExtension(
+            project.createArciphantProjectExtension(
                 modules = emptyList(),
                 componentDependencyFactory = project.projectLayoutComponentDependency(),
             )
             // empty placeholders with the same purpose; in functional modules, the real extensions are registered by the layout configurer
             project.createCustomizeComponentExtensions(sourceSetsByComponentName = emptyMap())
         }
-    }
-
-    private fun Project.hasExtension(name: String): Boolean {
-        return project.extensions.findByName(name) != null
     }
 
     /**

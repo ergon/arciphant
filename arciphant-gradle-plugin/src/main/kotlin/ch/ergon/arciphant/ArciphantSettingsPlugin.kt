@@ -33,28 +33,24 @@ class ArciphantSettingsPlugin {
                 projectConfigs.map { it.path }.forEach { include(it.value) }
 
                 // apply plugins and add dependencies (during gradle configuration phase)
-                when (settings.componentLayout) {
-                    PROJECT -> {
-                        val configurer = ProjectLayoutConfigurer(settings, projectConfigs)
+                val configurer = when (settings.componentLayout) {
+                    PROJECT -> ProjectLayoutConfigurer(settings, projectConfigs)
+                    SOURCE_SET -> SourceSetLayoutConfigurer(settings, projectConfigs)
+                }
+                val validatedProjectsByPath = projectConfigs.validatedProjectsByPath(settings)
+                gradle.lifecycle.beforeProject {
+                    // registered first, since the package structure validation nests the reports in it
+                    configurer.registerExtension(this)
+
+                    when (settings.componentLayout) {
                         // beforeEvaluate (instead of configuring directly in lifecycle.beforeProject) keeps the
                         // configuration after the root project's allprojects block and after the version catalog
                         // extension exists, which the component convention plugins rely on. Registering it on the
                         // project itself (instead of via gradle.allprojects) keeps it compatible with Isolated Projects.
-                        gradle.lifecycle.beforeProject {
-                            beforeEvaluate { configurer.configure(this) }
-                        }
+                        PROJECT -> beforeEvaluate { configurer.configure(this) }
+                        SOURCE_SET -> configurer.configure(this)
                     }
 
-                    SOURCE_SET -> {
-                        val configurer = SourceSetLayoutConfigurer(settings, projectConfigs)
-                        gradle.lifecycle.beforeProject {
-                            configurer.configure(this)
-                        }
-                    }
-                }
-
-                val validatedProjectsByPath = projectConfigs.validatedProjectsByPath(settings)
-                gradle.lifecycle.beforeProject {
                     registerValidatePackageStructureTask(
                         packageStructureValidationSettings,
                         validatedProjectsByPath[path],

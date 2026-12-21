@@ -87,14 +87,14 @@ validate-package-structure:
 #### Using the aggregated reports in a task
 
 To process the aggregated reports in a task of your own — e.g. to merge the Code Quality report with the reports of
-other tools into the one report of a job — use the extension `arciphantReports` of the root project. Its providers
+other tools into the one report of a job — use the extension `arciphant.reports` of the root project. Its providers
 `codeQuality` and `sarif` carry the task writing the report: declared as task input, the task runs after the report
 is written, without referring to Arciphant's tasks by name.
 
 ```kotlin build.gradle.kts
 tasks.register("codeQuality") {
     val reports = listOf(
-        arciphantReports.codeQuality,
+        arciphant.reports.codeQuality,
         layout.buildDirectory.file("reports/detekt/gl-code-quality-report.json"),
     )
     val mergedReport = layout.buildDirectory.file("reports/gl-code-quality-report.json")

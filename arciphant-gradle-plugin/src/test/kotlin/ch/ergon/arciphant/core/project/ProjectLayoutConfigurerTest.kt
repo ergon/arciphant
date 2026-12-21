@@ -1,6 +1,6 @@
 package ch.ergon.arciphant.core.project
 
-import ch.ergon.arciphant.core.ComponentDependencyExtension
+import ch.ergon.arciphant.core.ArciphantProjectExtension
 import ch.ergon.arciphant.core.ComponentLayout.PROJECT
 import ch.ergon.arciphant.core.GlobalSettingsRepository
 import ch.ergon.arciphant.core.GradleFunctionalModuleProjectConfig
@@ -354,8 +354,8 @@ class ProjectLayoutConfigurerTest {
             javaProject(":library:api")
             configurer(module, library, bundle).configure(bundleProject)
 
-            val notation = bundleProject.extensions.getByType(ComponentDependencyExtension::class.java)
-                .invoke(module = "library", component = "api")
+            val notation = bundleProject.extensions.getByType(ArciphantProjectExtension::class.java)
+                .component(module = "library", component = "api")
             bundleProject.dependencies.add("implementation", notation)
 
             assertThat(bundleProject.configuration("implementation").projectDependencyPaths())
@@ -386,8 +386,8 @@ class ProjectLayoutConfigurerTest {
             val otherProject = javaProject(":other").also { it.pluginManager.apply("java-test-fixtures") }
             configurer(module).configure(otherProject)
 
-            val notation = otherProject.extensions.getByType(ComponentDependencyExtension::class.java)
-                .invoke(module = "module", component = "api")
+            val notation = otherProject.extensions.getByType(ArciphantProjectExtension::class.java)
+                .component(module = "module", component = "api")
             otherProject.dependencies.add("implementation", notation)
 
             assertThat(otherProject.configuration("implementation").projectDependencyPaths())

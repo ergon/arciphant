@@ -10,11 +10,11 @@ import org.gradle.api.Project
  * Base of the layout-specific configurers, which apply the configuration derived from the Arciphant
  * settings to the Gradle projects.
  *
- * For every project, the configurer first registers the `arciphantComponent` dependency notation extension, parameterized
- * with the layout-specific [componentDependencyFactory]. Registering it here (instead of in a separate callback)
- * guarantees that the extension exists before anything that relies on it runs: the layout-specific configuration
- * itself (which uses the extension's [ComponentDependencyRegistry]) and the build scripts (including their Kotlin DSL
- * accessor generation).
+ * For every project, the configurer first registers the `arciphant` project extension (see [registerExtension]),
+ * parameterized with the layout-specific [componentDependencyFactory]. Registering it here (instead of in a separate
+ * callback) guarantees that the extension exists before anything that relies on it runs: the layout-specific
+ * configuration itself (which uses the extension's [ComponentDependencyRegistry] and nests further extensions in it)
+ * and the build scripts (including their Kotlin DSL accessor generation).
  *
  * In projects without components of their own — bundle projects and projects that are not managed by Arciphant (e.g.
  * an end-to-end test project) — component dependencies are completed by [configureProjectWithoutComponents]: as far
@@ -32,20 +32,29 @@ internal abstract class LayoutConfigurer(projectConfigs: List<GradleProjectConfi
         val config = projectConfigsByPath[project.path]
         val withoutComponents = config == null || config is GradleBundleModuleProjectConfig
 
-        project.extensions.createComponentDependencyExtension(
-            modules = modules,
-            componentDependencyFactory = componentDependencyFactory(project),
-        )
+        registerExtension(project)
 
         if (withoutComponents) configureProjectWithoutComponents(project)
         if (config != null) doConfigure(project, config)
+    }
+
+    /**
+     * Registers the `arciphant` project extension, unless it already exists. [configure] does this as well; it is
+     * exposed separately for code that nests extensions in it before the project is configured (in the project
+     * layout, [configure] only runs in `beforeEvaluate`).
+     */
+    fun registerExtension(project: Project) {
+        project.createArciphantProjectExtension(
+            modules = modules,
+            componentDependencyFactory = componentDependencyFactory(project),
+        )
     }
 
     protected abstract fun componentDependencyFactory(project: Project): ComponentDependencyFactory
 
     /**
      * Configures the completion of component dependencies in a project without components of its own (a bundle
-     * project or a project not managed by Arciphant). Its `arciphantComponent` extension is already registered.
+     * project or a project not managed by Arciphant). Its `arciphant` extension is already registered.
      */
     protected open fun configureProjectWithoutComponents(project: Project) {}
 
