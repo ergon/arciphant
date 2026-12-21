@@ -10,7 +10,7 @@ import org.gradle.api.Project
  * Base of the layout-specific configurers, which apply the configuration derived from the Arciphant
  * settings to the Gradle projects.
  *
- * For every project, the configurer first registers the `component` dependency notation extension, parameterized
+ * For every project, the configurer first registers the `arciphantComponent` dependency notation extension, parameterized
  * with the layout-specific [componentDependencyFactory]. Registering it here (instead of in a separate callback)
  * guarantees that the extension exists before anything that relies on it runs: the layout-specific configuration
  * itself (which uses the extension's [ComponentDependencyRegistry]) and the build scripts (including their Kotlin DSL
@@ -45,7 +45,7 @@ internal abstract class LayoutConfigurer(projectConfigs: List<GradleProjectConfi
 
     /**
      * Configures the completion of component dependencies in a project without components of its own (a bundle
-     * project or a project not managed by Arciphant). Its `component` extension is already registered.
+     * project or a project not managed by Arciphant). Its `arciphantComponent` extension is already registered.
      */
     protected open fun configureProjectWithoutComponents(project: Project) {}
 

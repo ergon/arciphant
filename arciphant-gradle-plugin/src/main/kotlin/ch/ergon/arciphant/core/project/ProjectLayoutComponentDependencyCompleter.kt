@@ -23,7 +23,7 @@ internal fun Project.projectLayoutComponentDependency() = ComponentDependencyFac
 /**
  * Completes component dependencies of the project layout.
  *
- * A declaration like `"api"(component(module = "exam", component = "api"))` puts a single project
+ * A declaration like `"api"(arciphantComponent(module = "exam", component = "api"))` puts a single project
  * dependency on the target component's Gradle project into the `api` configuration. Compile and runtime
  * classpath resolve correctly through Gradle's variant selection, so unlike in the source set component
  * layout no runtime leg is needed. What is missing is the test fixtures dependency
@@ -34,7 +34,7 @@ internal fun Project.projectLayoutComponentDependency() = ComponentDependencyFac
  * configuration determines the test fixtures scope (`testFixturesApi` or `testFixturesImplementation`,
  * for implementation dependencies additionally `testImplementation`). The test fixtures dependency is
  * added once the `java-test-fixtures` plugin is applied. Only dependencies known to the
- * [ComponentDependencyRegistry] (i.e. created by the `component` notation) are completed; hand-written
+ * [ComponentDependencyRegistry] (i.e. created by the `arciphantComponent` notation) are completed; hand-written
  * project dependencies are left untouched.
  *
  * Note: the completion only triggers for eagerly added dependencies. Lazily added dependencies

@@ -8,13 +8,13 @@ import org.gradle.api.plugins.ExtensionContainer
 import java.util.*
 
 /**
- * Registered as the `component` extension in every project, also in projects that are not managed by Arciphant.
+ * Registered as the `arciphantComponent` extension in every project, also in projects that are not managed by Arciphant.
  * Its invoke operator creates dependency notations for components of other modules, in the
  * same style as external dependencies:
  *
  * ```
  * dependencies {
- *     "domainApi"(component(module = "exam", component = "api"))
+ *     "domainApi"(arciphantComponent(module = "exam", component = "api"))
  * }
  * ```
  *
@@ -39,7 +39,7 @@ open class ComponentDependencyExtension internal constructor(
     }
 
     companion object {
-        internal const val COMPONENT_EXTENSION_NAME = "component"
+        internal const val COMPONENT_EXTENSION_NAME = "arciphantComponent"
     }
 }
 

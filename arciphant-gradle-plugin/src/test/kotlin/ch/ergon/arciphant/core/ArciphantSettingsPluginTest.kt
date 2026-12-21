@@ -417,7 +417,7 @@ class ArciphantSettingsPluginTest {
         projectFolder.resolve("consumer/build.gradle.kts").write(
             """
             dependencies {
-                "applicationImplementation"(component(module = "producer", component = "api"))
+                "applicationImplementation"(arciphantComponent(module = "producer", component = "api"))
             }
             """
         )
@@ -489,7 +489,7 @@ class ArciphantSettingsPluginTest {
             projectFolder.resolve("e2e/build.gradle.kts").write(
                 """
                 dependencies {
-                    "testImplementation"(component(module = "producer", component = "api"))
+                    "testImplementation"(arciphantComponent(module = "producer", component = "api"))
                     "testImplementation"("org.junit.jupiter:junit-jupiter:5.11.3")
                     "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
                 }
@@ -554,7 +554,7 @@ class ArciphantSettingsPluginTest {
             projectFolder.resolve("application/build.gradle.kts").write(
                 """
                 dependencies {
-                    "implementation"(component(module = "producer", component = "api"))
+                    "implementation"(arciphantComponent(module = "producer", component = "api"))
                     "testImplementation"("org.junit.jupiter:junit-jupiter:5.11.3")
                     "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
                 }
@@ -612,7 +612,7 @@ class ArciphantSettingsPluginTest {
             projectFolder.resolve("e2e/build.gradle.kts").write(
                 """
                 dependencies {
-                    "implementation"(component(module = "producer", component = "api"))
+                    "implementation"(arciphantComponent(module = "producer", component = "api"))
                 }
                 """
             )

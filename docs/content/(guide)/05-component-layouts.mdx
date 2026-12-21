@@ -307,7 +307,7 @@ source set of the module project. Do not put code into these two source sets; us
 ## Component dependencies in build scripts
 
 A component of another module can be referenced by the module and component names of the Arciphant configuration,
-directly in the `dependencies` block — in the same style as external dependencies. The `component` extension registered
+directly in the `dependencies` block — in the same style as external dependencies. The `arciphantComponent` extension registered
 by Arciphant creates the dependency notation; it is available in both component layouts. Arciphant resolves the target
 Gradle project path from the module configuration, so no project path has to be spelled out, and completes the
 dependency automatically:
@@ -317,7 +317,7 @@ dependency automatically:
 
 ```kotlin title="build.gradle.kts of the component project"
 dependencies {
-    "implementation"(component(module = "contracts", component = "api"))
+    "implementation"(arciphantComponent(module = "contracts", component = "api"))
 }
 ```
 
@@ -334,7 +334,7 @@ code: Arciphant adds the dependency on the target's test fixtures to the same co
 
 ```kotlin title="build.gradle.kts of the module project"
 dependencies {
-    "applicationImplementation"(component(module = "contracts", component = "api"))
+    "applicationImplementation"(arciphantComponent(module = "contracts", component = "api"))
 }
 ```
 
@@ -347,7 +347,7 @@ The notation can also be used in the `api` or `implementation` configuration of 
 
 ```kotlin title="build.gradle.kts of the module project"
 dependencies {
-    "dbTestFixturesImplementation"(component(module = "contracts", component = "db"))
+    "dbTestFixturesImplementation"(arciphantComponent(module = "contracts", component = "db"))
 }
 ```
 
@@ -361,13 +361,13 @@ can also compile against the target's production classes used in the signatures 
 
 ### Bundles and projects not managed by Arciphant
 
-The `component` extension is also available in projects without components of their own: bundle projects and
+The `arciphantComponent` extension is also available in projects without components of their own: bundle projects and
 projects that are not part of the Arciphant configuration, e.g. an end-to-end test project. A bundle can, for example,
 depend on a single component of a module it does not include:
 
 ```kotlin title="build.gradle.kts of a bundle project or a project not managed by Arciphant"
 dependencies {
-    "implementation"(component(module = "contracts", component = "api"))
+    "implementation"(arciphantComponent(module = "contracts", component = "api"))
 }
 ```
 

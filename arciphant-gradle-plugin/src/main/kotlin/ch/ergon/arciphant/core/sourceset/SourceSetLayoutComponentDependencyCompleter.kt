@@ -22,7 +22,7 @@ internal fun Project.sourceSetLayoutComponentDependency() = ComponentDependencyF
 /**
  * Completes component dependencies of the source set component layout that are declared in a `dependencies` block.
  *
- * A declaration like `"domainApi"(component(module = "exam", component = "api"))` puts a single project
+ * A declaration like `"domainApi"(arciphantComponent(module = "exam", component = "api"))` puts a single project
  * dependency on the target component's `…ApiElements` configuration into the `domainApi` configuration.
  * That alone is not enough:
  *
@@ -38,14 +38,14 @@ internal fun Project.sourceSetLayoutComponentDependency() = ComponentDependencyF
  * to. This completer therefore registers a hook on the `api` and `implementation` configuration of every
  * component source set — the hooked configuration determines the source set and the dependency type of
  * the legs, which are added through [SourceSetDependencyFactory.completeComponentDependency]. Only
- * dependencies known to the [ComponentDependencyRegistry] (i.e. created by the `component` notation,
+ * dependencies known to the [ComponentDependencyRegistry] (i.e. created by the `arciphantComponent` notation,
  * which also carries the resolved target component) are completed; hand-written project dependencies are
  * left untouched, and the dependencies Arciphant derives from its configuration add their legs directly
  * through [SourceSetDependencyFactory.addComponentDependency].
  *
  * A component dependency can also be declared in a configuration of a test fixtures source set (`api` and
  * `implementation`) or a test source set (`implementation`), e.g.
- * `"domainTestFixturesImplementation"(component(module = "exam", component = "api"))`. It is then completed with
+ * `"domainTestFixturesImplementation"(arciphantComponent(module = "exam", component = "api"))`. It is then completed with
  * the runtime leg and the dependency on the target's test fixtures (see
  * [SourceSetDependencyFactory.completeTestComponentDependency]), but without touching the production source set:
  * only the test code of the source component sees the target.

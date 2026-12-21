@@ -58,7 +58,7 @@ class ArciphantProjectPluginTest {
             }
 
             dependencies {
-                "applicationImplementation"(component(module = "producer", component = "api"))
+                "applicationImplementation"(arciphantComponent(module = "producer", component = "api"))
             }
             """
         )
@@ -120,7 +120,7 @@ class ArciphantProjectPluginTest {
             }
 
             dependencies {
-                "implementation"(component(module = "producer", component = "api"))
+                "implementation"(arciphantComponent(module = "producer", component = "api"))
             }
             """
         )

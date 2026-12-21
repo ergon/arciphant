@@ -33,9 +33,9 @@ class SourceSetLayoutComponentDependencyCompleterTest {
 
     @Test
     fun `it should create a project dependency on the api elements of the target component`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
 
-        val notation = component(module = "exam", component = "api")
+        val notation = arciphantComponent(module = "exam", component = "api")
 
         assertThat(notation.path).isEqualTo(":exam")
         assertThat(notation.targetConfiguration).isEqualTo("apiApiElements")
@@ -43,10 +43,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
 
     @Test
     fun `it should add an api dependency on a component of another module`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
         createComponent(name = "domain")
 
-        project.dependencies.add("domainApi", component(module = "exam", component = "api"))
+        project.dependencies.add("domainApi", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainApi").projectDependencyPaths()).containsExactly(":exam")
         assertThat(project.configuration("domainApi").projectDependencyConfigurations())
@@ -57,10 +57,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
 
     @Test
     fun `it should add an implementation dependency on a component of another module`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
         createComponent(name = "domain")
 
-        project.dependencies.add("domainImplementation", component(module = "exam", component = "api"))
+        project.dependencies.add("domainImplementation", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainImplementation").projectDependencyConfigurations())
             .containsExactly("apiApiElements")
@@ -69,10 +69,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
 
     @Test
     fun `it should link test fixtures when both source and target component have a test fixtures source set`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
         createComponent(name = "domain")
 
-        project.dependencies.add("domainApi", component(module = "exam", component = "api"))
+        project.dependencies.add("domainApi", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainTestFixturesApi").projectDependencyPaths())
             .containsExactly(":exam")
@@ -84,10 +84,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
 
     @Test
     fun `it should add a test fixtures implementation dependency without touching the production source set`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
         createComponent(name = "domain")
 
-        project.dependencies.add("domainTestFixturesImplementation", component(module = "exam", component = "api"))
+        project.dependencies.add("domainTestFixturesImplementation", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainTestFixturesImplementation").projectDependencyConfigurations())
             .containsExactly("apiApiElements", "apiTestFixturesApiElements")
@@ -101,10 +101,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
 
     @Test
     fun `it should add a test fixtures api dependency`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
         createComponent(name = "domain")
 
-        project.dependencies.add("domainTestFixturesApi", component(module = "exam", component = "api"))
+        project.dependencies.add("domainTestFixturesApi", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainTestFixturesApi").projectDependencyConfigurations())
             .containsExactly("apiApiElements", "apiTestFixturesApiElements")
@@ -116,10 +116,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
 
     @Test
     fun `it should add a test implementation dependency without touching the test fixtures`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
         createComponent(name = "domain")
 
-        project.dependencies.add("domainTestImplementation", component(module = "exam", component = "api"))
+        project.dependencies.add("domainTestImplementation", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainTestImplementation").projectDependencyConfigurations())
             .containsExactly("apiApiElements", "apiTestFixturesApiElements")
@@ -133,10 +133,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
     @Test
     fun `it should only add the runtime leg to a test fixtures dependency on a target without test fixtures`() {
         val targetComponent = component(ComponentReference("api"), withTestFixturesSourceSet = false)
-        val component = componentDependencyExtension(modules = listOf(examModule(targetComponent)))
+        val arciphantComponent = componentDependencyExtension(modules = listOf(examModule(targetComponent)))
         createComponent(name = "domain")
 
-        project.dependencies.add("domainTestFixturesImplementation", component(module = "exam", component = "api"))
+        project.dependencies.add("domainTestFixturesImplementation", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainTestFixturesImplementation").projectDependencyConfigurations())
             .containsExactly("apiApiElements")
@@ -160,10 +160,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
     @Test
     fun `it should not link test fixtures when the target component has no test fixtures source set`() {
         val targetComponent = component(ComponentReference("api"), withTestFixturesSourceSet = false)
-        val component = componentDependencyExtension(modules = listOf(examModule(targetComponent)))
+        val arciphantComponent = componentDependencyExtension(modules = listOf(examModule(targetComponent)))
         createComponent(name = "domain")
 
-        project.dependencies.add("domainApi", component(module = "exam", component = "api"))
+        project.dependencies.add("domainApi", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainApi").projectDependencyConfigurations())
             .containsExactly("apiApiElements")
@@ -172,10 +172,10 @@ class SourceSetLayoutComponentDependencyCompleterTest {
 
     @Test
     fun `it should not link test fixtures when the source component has no test fixtures source set`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
         createComponent(name = "domain", withTestFixturesSourceSet = false)
 
-        project.dependencies.add("domainApi", component(module = "exam", component = "api"))
+        project.dependencies.add("domainApi", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainApi").projectDependencyConfigurations())
             .containsExactly("apiApiElements")
@@ -184,27 +184,27 @@ class SourceSetLayoutComponentDependencyCompleterTest {
     @Test
     fun `it should fall back to the global test fixtures setting for the target component`() {
         val settings = sourceSetComponentSettings(withTestFixturesSourceSet = false)
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
         createComponent(name = "domain", settings = settings, withTestFixturesSourceSet = true)
 
-        project.dependencies.add("domainApi", component(module = "exam", component = "api"))
+        project.dependencies.add("domainApi", arciphantComponent(module = "exam", component = "api"))
 
         assertThat(project.configuration("domainTestFixturesApi").projectDependencyConfigurations()).isEmpty()
     }
 
     @Test
     fun `it should reject an unknown target module`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
 
-        assertThatThrownBy { component(module = "billing", component = "api") }
+        assertThatThrownBy { arciphantComponent(module = "billing", component = "api") }
             .hasMessage("Arciphant configuration error: Module with name 'billing' does not exist.")
     }
 
     @Test
     fun `it should reject an unknown component of the target module`() {
-        val component = componentDependencyExtension()
+        val arciphantComponent = componentDependencyExtension()
 
-        assertThatThrownBy { component(module = "exam", component = "db") }
+        assertThatThrownBy { arciphantComponent(module = "exam", component = "db") }
             .hasMessage("Arciphant configuration error: Component with name 'db' does not exist in module 'exam'.")
     }
 
