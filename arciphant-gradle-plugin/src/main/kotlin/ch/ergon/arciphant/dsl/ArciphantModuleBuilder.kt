@@ -43,6 +43,7 @@ class FunctionalModuleBuilder internal constructor(
         friendDependencies: Set<String> = emptySet(),
         withTestSourceSet: Boolean? = null,
         withTestFixturesSourceSet: Boolean? = null,
+        exposed: Boolean = true,
     ): FunctionalModuleBuilder {
         componentsBuilder.doCreateComponent(
             name = name,
@@ -52,6 +53,7 @@ class FunctionalModuleBuilder internal constructor(
             friendDependencies = friendDependencies,
             withTestSourceSet = withTestSourceSet,
             withTestFixturesSourceSet = withTestFixturesSourceSet,
+            exposed = exposed,
         )
         return this
     }
@@ -62,6 +64,7 @@ class FunctionalModuleBuilder internal constructor(
         dependencies: Set<String> = emptySet(),
         apiDependencies: Set<String> = emptySet(),
         friendDependencies: Set<String> = emptySet(),
+        exposed: Boolean? = null,
     ): FunctionalModuleBuilder {
         componentsBuilder.doExtendComponent(
             name = name,
@@ -69,6 +72,7 @@ class FunctionalModuleBuilder internal constructor(
             apiDependencies = apiDependencies,
             implementationDependencies = dependencies,
             friendDependencies = friendDependencies,
+            exposed = exposed,
         )
         return this
     }
@@ -96,6 +100,7 @@ class ModuleTemplateBuilder internal constructor(
         friendDependencies: Set<String> = emptySet(),
         withTestSourceSet: Boolean? = null,
         withTestFixturesSourceSet: Boolean? = null,
+        exposed: Boolean = true,
     ): ModuleTemplateBuilder {
         componentsBuilder.doCreateComponent(
             name = name,
@@ -105,6 +110,7 @@ class ModuleTemplateBuilder internal constructor(
             friendDependencies = friendDependencies,
             withTestSourceSet = withTestSourceSet,
             withTestFixturesSourceSet = withTestFixturesSourceSet,
+            exposed = exposed,
         )
         return this
     }
@@ -119,6 +125,7 @@ class ModuleTemplateBuilder internal constructor(
         dependencies: Set<String> = emptySet(),
         apiDependencies: Set<String> = emptySet(),
         friendDependencies: Set<String> = emptySet(),
+        exposed: Boolean? = null,
     ): ModuleTemplateBuilder {
         componentsBuilder.doExtendComponent(
             name = name,
@@ -126,6 +133,7 @@ class ModuleTemplateBuilder internal constructor(
             apiDependencies = apiDependencies,
             implementationDependencies = dependencies,
             friendDependencies = friendDependencies,
+            exposed = exposed,
         )
         return this
     }
@@ -143,6 +151,7 @@ internal class ComponentsBuilder {
         friendDependencies: Set<String>,
         withTestSourceSet: Boolean?,
         withTestFixturesSourceSet: Boolean?,
+        exposed: Boolean,
     ) {
         verifyName(name, "component")
         val dependencies = mapDependencies(apiDependencies, implementationDependencies, friendDependencies)
@@ -153,6 +162,7 @@ internal class ComponentsBuilder {
                 dependsOn = dependencies,
                 withTestSourceSet = withTestSourceSet,
                 withTestFixturesSourceSet = withTestFixturesSourceSet,
+                exposed = exposed,
             )
         )
     }
@@ -163,10 +173,12 @@ internal class ComponentsBuilder {
         apiDependencies: Set<String>,
         implementationDependencies: Set<String>,
         friendDependencies: Set<String>,
+        exposed: Boolean?,
     ) {
         val extension = ComponentExtension(
             plugin = plugin?.let { Plugin(it) },
             additionalDependencies = mapDependencies(apiDependencies, implementationDependencies, friendDependencies),
+            exposed = exposed,
         )
         verify(componentExtensions.putIfAbsent(name, extension) == null) {
             "Component '$name' has already been extended in the current context."
@@ -188,6 +200,7 @@ internal class ComponentsBuilder {
 internal class ComponentExtension(
     val plugin: Plugin?,
     val additionalDependencies: Set<Dependency>,
+    val exposed: Boolean?,
 )
 
 sealed class ModuleBuilder(internal val name: String, internal val basePath: String?, internal val projectDir: String?) {

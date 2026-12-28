@@ -519,6 +519,81 @@ class ArciphantDslTest {
     }
 
     @Nested
+    inner class ExposedTest {
+
+        @Test
+        fun `it should expose a component by default`() {
+            with(dsl) { module(name = "orders").createComponent("api") }
+
+            assertThat(moduleRepository.loadSingleComponent().exposed).isTrue()
+        }
+
+        @Test
+        fun `it should hide a component`() {
+            with(dsl) { module(name = "orders").createComponent("bl", exposed = false) }
+
+            assertThat(moduleRepository.loadSingleComponent().exposed).isFalse()
+        }
+
+        @Test
+        fun `it should keep the exposure when a component is extended without it`() {
+            with(dsl) {
+                val template = template().createComponent("bl", exposed = false)
+                module(name = "orders", template = template)
+                    .extendComponent("bl", dependencies = setOf("api"))
+            }
+
+            assertThat(moduleRepository.loadSingleComponent().exposed).isFalse()
+        }
+
+        @Test
+        fun `it should override the exposure when a component is extended with it`() {
+            with(dsl) {
+                val template = template().createComponent("bl", exposed = false)
+                module(name = "orders", template = template)
+                    .extendComponent("bl", exposed = true)
+            }
+
+            assertThat(moduleRepository.loadSingleComponent().exposed).isTrue()
+        }
+
+        @Test
+        fun `it should reject an exposed component with an api dependency on a hidden component`() {
+            with(dsl) {
+                module(name = "orders")
+                    .createComponent("bl", exposed = false)
+                    .createComponent("api", apiDependencies = setOf("bl"))
+            }
+
+            assertThatThrownBy { moduleRepository.load() }.hasMessage(
+                "Arciphant configuration error: Component 'api' of module 'orders' is exposed but has an api dependency on component 'bl', which is not exposed."
+            )
+        }
+
+        @Test
+        fun `it should accept an implementation dependency of an exposed component on a hidden component`() {
+            with(dsl) {
+                module(name = "orders")
+                    .createComponent("bl", exposed = false)
+                    .createComponent("api", dependencies = setOf("bl"))
+            }
+
+            assertDoesNotThrow { moduleRepository.load() }
+        }
+
+        @Test
+        fun `it should accept an api dependency of a hidden component on a hidden component`() {
+            with(dsl) {
+                module(name = "orders")
+                    .createComponent("bl", exposed = false)
+                    .createComponent("persistence", apiDependencies = setOf("bl"), exposed = false)
+            }
+
+            assertDoesNotThrow { moduleRepository.load() }
+        }
+    }
+
+    @Nested
     inner class CompleteExampleTest {
         private val path = emptyList<String>()
 

@@ -36,6 +36,7 @@ internal data class Component(
     val dependsOn: Set<Dependency>,
     val withTestSourceSet: Boolean?,
     val withTestFixturesSourceSet: Boolean?,
+    val exposed: Boolean = true,
 )
 
 /**

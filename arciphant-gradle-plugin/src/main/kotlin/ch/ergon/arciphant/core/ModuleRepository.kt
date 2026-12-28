@@ -3,6 +3,7 @@ package ch.ergon.arciphant.core
 import ch.ergon.arciphant.core.ComponentLayout.PROJECT
 import ch.ergon.arciphant.core.ComponentLayout.SOURCE_SET
 import ch.ergon.arciphant.core.model.*
+import ch.ergon.arciphant.core.model.DependencyType.API
 import ch.ergon.arciphant.dsl.*
 import ch.ergon.arciphant.dsl.FunctionalModuleType.DOMAIN
 import ch.ergon.arciphant.dsl.FunctionalModuleType.LIBRARY
@@ -28,9 +29,21 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
     private fun FunctionalModuleBuilder.create(): FunctionalModule {
         val components = build()
         components.validate()
+        verifyNoHiddenApiDependencies(components)
         return when (moduleType) {
             LIBRARY -> LibraryModule(this.reference(), components, projectDir)
             DOMAIN -> DomainModule(this.reference(), components, projectDir)
+        }
+    }
+
+    private fun FunctionalModuleBuilder.verifyNoHiddenApiDependencies(components: Set<Component>) {
+        val hiddenReferences = components.filterNot { it.exposed }.map { it.reference }.toSet()
+        components.filter { it.exposed }.forEach { component ->
+            component.dependsOn.filter { it.type == API }.forEach { dependency ->
+                verify(dependency.component !in hiddenReferences) {
+                    "Component '${component.reference.name}' of module '$name' is exposed but has an api dependency on component '${dependency.component.name}', which is not exposed."
+                }
+            }
         }
     }
 
@@ -76,6 +89,7 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
         dependsOn = dependsOn + extension.additionalDependencies,
         withTestSourceSet = withTestSourceSet,
         withTestFixturesSourceSet = withTestFixturesSourceSet,
+        exposed = extension.exposed ?: exposed,
     )
 
     private fun Collection<Component>.validate() = forEach { it.validate() }

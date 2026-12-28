@@ -6,10 +6,12 @@ internal fun component(
     dependsOn: Set<Dependency> = emptySet(),
     withTestSourceSet: Boolean? = null,
     withTestFixturesSourceSet: Boolean? = null,
+    exposed: Boolean = true,
 ) = Component(
     reference = reference,
     plugin = plugin,
     dependsOn = dependsOn,
     withTestSourceSet = withTestSourceSet,
     withTestFixturesSourceSet = withTestFixturesSourceSet,
+    exposed = exposed,
 )
