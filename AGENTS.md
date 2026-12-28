@@ -51,13 +51,16 @@ Lifecycle:
    `GradleProjectConfig` instances, create project directories, and call `include()` for each project.
 3. Depending on the component layout, apply convention plugins and dependencies via `ProjectLayoutConfigurer` (in
    `allprojects.beforeEvaluate`) or `SourceSetLayoutConfigurer` (in `gradle.lifecycle.beforeProject`).
-4. In `projectsLoaded`, register the root tasks `validatePackageStructure` and `projectDependencies`.
+4. In `gradle.lifecycle.beforeProject`, register `validatePackageStructure` and `validateComponentDependencies` on every
+   project; on the root project, each of the two aggregates the validation of all projects.
+5. In `projectsLoaded`, register the root task `projectDependencies`.
 
 Preserve these dependency mappings and defaults:
 
 - `dependencies` maps to `implementation`.
 - `apiDependencies` maps to `api`.
-- Every component of a domain module automatically receives an `api` dependency on the same-named library component.
+- Every component of a module receives an `api` dependency on the same-named component of each used library; a domain
+  module uses every library without `optIn`.
 - A `bundle` without `includes` depends on all functional modules.
 
 ## Implementation Conventions
