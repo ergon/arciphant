@@ -16,6 +16,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.gradle.api.Project
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
@@ -28,7 +29,70 @@ class ProjectLayoutComponentDependencyCompleterTest {
     init {
         val exam = subProject(name = "exam", parent = root)
         subProject(name = "api", parent = exam)
-        ProjectLayoutComponentDependencyCompleter(project, registry).register()
+        ProjectLayoutComponentDependencyCompleter(project, registry, sourceModule = null, sourceComponent = null)
+            .register()
+    }
+
+    @Nested
+    inner class ExposedTest {
+
+        private val bl = javaProject(name = "bl", parent = subProject(name = "payment", parent = root))
+        private val blComponent = component(ComponentReference("bl"))
+        private val paymentModule = DomainModule(
+            reference = ModuleReference(name = "payment"),
+            components = setOf(blComponent),
+        )
+        private val ledgerModule = DomainModule(
+            reference = ModuleReference(name = "ledger"),
+            components = setOf(component(ComponentReference("persistence")).copy(exposed = false)),
+        )
+        private val arciphant = ArciphantProjectExtension(
+            listOf(paymentModule, ledgerModule),
+            registry,
+            bl.projectLayoutComponentDependency(),
+        )
+
+        init {
+            subProject(name = "persistence", parent = subProject(name = "ledger", parent = root))
+        }
+
+        @Test
+        fun `it should reject a production dependency on a hidden component`() {
+            registerPaymentBlCompleter()
+
+            assertThatThrownBy { bl.dependencies.add("implementation", hiddenComponent()) }
+                .hasMessage(
+                    "Arciphant configuration error: component 'bl' of module 'payment' must not depend on component 'persistence' of module 'ledger', because that component is not exposed."
+                )
+        }
+
+        @Test
+        fun `it should accept a test dependency on a hidden component`() {
+            bl.pluginManager.apply("java-test-fixtures")
+            registerPaymentBlCompleter()
+
+            bl.dependencies.add("testImplementation", hiddenComponent())
+
+            assertThat(bl.configuration("testImplementation").projectDependencyPaths().filter { it == ":ledger:persistence" })
+                .hasSize(2)
+        }
+
+        @Test
+        fun `it should accept a dependency of a project without components on a hidden component`() {
+            ProjectLayoutComponentDependencyCompleter(bl, registry, sourceModule = null, sourceComponent = null)
+                .register()
+
+            bl.dependencies.add("implementation", hiddenComponent())
+
+            assertThat(bl.configuration("implementation").projectDependencyPaths())
+                .containsExactly(":ledger:persistence")
+        }
+
+        private fun hiddenComponent() = arciphant.component(module = "ledger", component = "persistence")
+
+        private fun registerPaymentBlCompleter() {
+            ProjectLayoutComponentDependencyCompleter(bl, registry, paymentModule, blComponent).register()
+        }
     }
 
     @Test

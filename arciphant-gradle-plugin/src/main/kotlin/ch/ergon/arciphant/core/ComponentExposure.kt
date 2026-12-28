@@ -2,6 +2,14 @@ package ch.ergon.arciphant.core
 
 import ch.ergon.arciphant.core.model.Component
 import ch.ergon.arciphant.core.model.FunctionalModule
+import ch.ergon.arciphant.util.verify
+
+/** A project without components ([sourceModule] is null) may depend on every component. */
+internal fun verifyExposure(sourceModule: FunctionalModule?, sourceComponent: Component?, target: ComponentTarget) {
+    if (sourceModule == null) return
+    val violation = exposureViolation(sourceModule, sourceComponent, target.module, target.component)
+    verify(violation == null) { violation!! }
+}
 
 /** Null when the dependency is allowed, otherwise the message of the violation (without a prefix). */
 internal fun exposureViolation(

@@ -5,9 +5,12 @@ import ch.ergon.arciphant.core.ComponentDependencyRegistry
 import ch.ergon.arciphant.core.GradlePluginIds.JAVA_TEST_FIXTURES
 import ch.ergon.arciphant.core.addTestFixturesDependency
 import ch.ergon.arciphant.core.gradleProjectPath
+import ch.ergon.arciphant.core.model.Component
 import ch.ergon.arciphant.core.model.DependencyType
 import ch.ergon.arciphant.core.model.DependencyType.API
 import ch.ergon.arciphant.core.model.DependencyType.IMPLEMENTATION
+import ch.ergon.arciphant.core.model.FunctionalModule
+import ch.ergon.arciphant.core.verifyExposure
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.kotlin.dsl.project
@@ -37,6 +40,9 @@ internal fun Project.projectLayoutComponentDependency() = ComponentDependencyFac
  * [ComponentDependencyRegistry] (i.e. created by the `arciphant.component` notation) are completed; hand-written
  * project dependencies are left untouched.
  *
+ * A dependency in the `api` or `implementation` configuration on a component that is not exposed to the component of
+ * the project is rejected.
+ *
  * Note: the completion only triggers for eagerly added dependencies. Lazily added dependencies
  * (`addLater`) are realized during dependency resolution, when other configurations can no longer
  * be modified.
@@ -44,6 +50,8 @@ internal fun Project.projectLayoutComponentDependency() = ComponentDependencyFac
 internal class ProjectLayoutComponentDependencyCompleter(
     private val project: Project,
     private val registry: ComponentDependencyRegistry,
+    private val sourceModule: FunctionalModule?, // null in a project without components
+    private val sourceComponent: Component?, // null in a project without components
 ) {
 
     fun register() {
@@ -81,7 +89,8 @@ internal class ProjectLayoutComponentDependencyCompleter(
     }
 
     private fun complete(type: DependencyType, dependency: ProjectDependency) {
-        registry.findTarget(dependency) ?: return
+        val target = registry.findTarget(dependency) ?: return
+        verifyExposure(sourceModule, sourceComponent, target)
         project.addTestFixturesDependency(type, dependency.path)
     }
 

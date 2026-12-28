@@ -8,6 +8,7 @@ import ch.ergon.arciphant.core.model.Module
 import ch.ergon.arciphant.core.model.Component
 import ch.ergon.arciphant.core.model.component
 import ch.ergon.arciphant.core.model.DomainModule
+import ch.ergon.arciphant.core.model.FunctionalModule
 import ch.ergon.arciphant.core.model.ModuleReference
 import ch.ergon.arciphant.core.sourceSetComponentSettings
 import ch.ergon.arciphant.util.configuration
@@ -18,6 +19,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.gradle.kotlin.dsl.project
 import org.gradle.testfixtures.ProjectBuilder
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 class SourceSetLayoutComponentDependencyCompleterTest {
@@ -208,6 +210,73 @@ class SourceSetLayoutComponentDependencyCompleterTest {
             .hasMessage("Arciphant configuration error: Component with name 'db' does not exist in module 'exam'.")
     }
 
+    @Nested
+    inner class ExposedTest {
+
+        private val payment = javaProject(name = "payment", parent = root)
+        private val paymentModule = DomainModule(
+            reference = ModuleReference(name = "payment"),
+            components = setOf(component(ComponentReference("bl"))),
+        )
+        private val ledgerModule = DomainModule(
+            reference = ModuleReference(name = "ledger"),
+            components = setOf(component(ComponentReference("persistence")).copy(exposed = false)),
+        )
+        private val arciphant = ArciphantProjectExtension(
+            listOf(paymentModule, ledgerModule),
+            registry,
+            payment.sourceSetLayoutComponentDependency(),
+        )
+
+        init {
+            javaProject(name = "ledger", parent = root)
+        }
+
+        @Test
+        fun `it should reject a production dependency on a hidden component`() {
+            createPaymentComponent()
+
+            assertThatThrownBy { payment.dependencies.add("blImplementation", hiddenComponent()) }
+                .hasMessage(
+                    "Arciphant configuration error: component 'bl' of module 'payment' must not depend on component 'persistence' of module 'ledger', because that component is not exposed."
+                )
+        }
+
+        @Test
+        fun `it should accept a test dependency on a hidden component`() {
+            createPaymentComponent()
+
+            payment.dependencies.add("blTestImplementation", hiddenComponent())
+
+            assertThat(payment.configuration("blTestImplementation").projectDependencyConfigurations())
+                .containsExactly("persistenceApiElements", "persistenceTestFixturesApiElements")
+        }
+
+        @Test
+        fun `it should accept a dependency of a project without components on a hidden component`() {
+            completer(sourceModule = null).registerProjectWithoutComponents()
+
+            payment.dependencies.add("implementation", hiddenComponent())
+
+            assertThat(payment.configuration("runtimeOnly").projectDependencyConfigurations())
+                .containsExactly("persistenceRuntimeElements")
+        }
+
+        private fun hiddenComponent() = arciphant.component(module = "ledger", component = "persistence")
+
+        private fun createPaymentComponent() {
+            val sourceSets = SourceSetFactory(payment).createComponent(name = "bl", settings = defaultSettings)
+            completer(sourceModule = paymentModule).register(sourceSets)
+        }
+
+        private fun completer(sourceModule: FunctionalModule?) = SourceSetLayoutComponentDependencyCompleter(
+            project = payment,
+            registry = registry,
+            sourceModule = sourceModule,
+            dependencyFactory = SourceSetDependencyFactory(payment, defaultSettings),
+        )
+    }
+
     private val defaultModules = listOf(examModule(component(ComponentReference("api"))))
 
     private fun createArciphantExtension(modules: List<Module> = defaultModules) =
@@ -222,8 +291,12 @@ class SourceSetLayoutComponentDependencyCompleterTest {
         settings = settings,
         withTestFixturesSourceSet = withTestFixturesSourceSet,
     ).also {
-        SourceSetLayoutComponentDependencyCompleter(project, registry, SourceSetDependencyFactory(project, settings))
-            .register(it)
+        SourceSetLayoutComponentDependencyCompleter(
+            project = project,
+            registry = registry,
+            sourceModule = null,
+            dependencyFactory = SourceSetDependencyFactory(project, settings),
+        ).register(it)
     }
 
     private fun examModule(vararg components: Component) = DomainModule(

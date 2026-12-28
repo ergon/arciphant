@@ -51,8 +51,12 @@ internal class ProjectLayoutConfigurer(
 
     private fun GradleComponentProjectConfig.applyComponentConfig(componentProject: Project) {
         // completes component dependencies declared with the 'arciphant.component' notation in dependencies blocks
-        ProjectLayoutComponentDependencyCompleter(componentProject, componentProject.componentDependencyRegistry())
-            .register()
+        ProjectLayoutComponentDependencyCompleter(
+            project = componentProject,
+            registry = componentProject.componentDependencyRegistry(),
+            sourceModule = module,
+            sourceComponent = component,
+        ).register()
 
         componentProject.createBundleTestFixturesElements()
 

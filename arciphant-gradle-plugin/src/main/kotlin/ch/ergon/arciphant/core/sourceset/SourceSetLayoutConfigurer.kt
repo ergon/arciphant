@@ -35,6 +35,7 @@ internal class SourceSetLayoutConfigurer(
             SourceSetLayoutComponentDependencyCompleter(
                 project = project,
                 registry = project.componentDependencyRegistry(),
+                sourceModule = null,
                 dependencyFactory = SourceSetDependencyFactory(project, sourceSetComponentSettings),
             ).registerProjectWithoutComponents()
         }
@@ -141,6 +142,7 @@ internal class SourceSetLayoutConfigurer(
         val dependencyCompleter = SourceSetLayoutComponentDependencyCompleter(
             project = moduleProject,
             registry = moduleProject.componentDependencyRegistry(),
+            sourceModule = module,
             dependencyFactory = dependencyFactory,
         )
         sourceSetsByComponent.values.forEach { dependencyCompleter.register(it) }

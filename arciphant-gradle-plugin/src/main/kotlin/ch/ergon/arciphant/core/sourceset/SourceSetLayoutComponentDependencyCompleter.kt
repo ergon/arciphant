@@ -6,6 +6,9 @@ import ch.ergon.arciphant.core.gradleProjectPath
 import ch.ergon.arciphant.core.model.DependencyType
 import ch.ergon.arciphant.core.model.DependencyType.API
 import ch.ergon.arciphant.core.model.DependencyType.IMPLEMENTATION
+import ch.ergon.arciphant.core.model.FunctionalModule
+import ch.ergon.arciphant.core.model.getComponent
+import ch.ergon.arciphant.core.verifyExposure
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.ProjectDependency
@@ -50,6 +53,9 @@ internal fun Project.sourceSetLayoutComponentDependency() = ComponentDependencyF
  * [SourceSetDependencyFactory.completeTestComponentDependency]), but without touching the production source set:
  * only the test code of the source component sees the target.
  *
+ * A dependency in the `api` or `implementation` configuration of a component on a component that is not exposed to it
+ * is rejected.
+ *
  * In a project without components of its own, i.e. a bundle project or a project not managed by Arciphant (see
  * [registerProjectWithoutComponents]), a component dependency declared in the `api` or `implementation`
  * configuration of any source set (e.g. `implementation` or `testImplementation`) is only completed with the runtime
@@ -62,6 +68,7 @@ internal fun Project.sourceSetLayoutComponentDependency() = ComponentDependencyF
 internal class SourceSetLayoutComponentDependencyCompleter(
     private val project: Project,
     private val registry: ComponentDependencyRegistry,
+    private val sourceModule: FunctionalModule?, // null in a project without components
     private val dependencyFactory: SourceSetDependencyFactory,
 ) {
 
@@ -107,8 +114,10 @@ internal class SourceSetLayoutComponentDependencyCompleter(
     }
 
     private fun complete(type: DependencyType, dependency: ProjectDependency, sourceSets: ComponentSourceSets) {
-        val target = registry.findTarget(dependency)?.component ?: return
-        dependencyFactory.completeComponentDependency(type, sourceSets, dependency.path, target)
+        val target = registry.findTarget(dependency) ?: return
+        val sourceComponent = sourceModule?.getComponent(sourceSets.production.name)
+        verifyExposure(sourceModule, sourceComponent, target)
+        dependencyFactory.completeComponentDependency(type, sourceSets, dependency.path, target.component)
     }
 
     private fun completeWithoutComponents(sourceSet: SourceSet, dependency: ProjectDependency) {
