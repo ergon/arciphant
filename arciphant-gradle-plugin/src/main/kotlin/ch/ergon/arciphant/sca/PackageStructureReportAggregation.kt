@@ -16,8 +16,9 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Collects the violations of all 'validatePackageStructure' tasks executed in the current build, so the aggregated
- * reports contain exactly the projects validated in this build (and no stale results of earlier builds).
+ * Collects the violations of all 'validatePackageStructure' and 'validateComponentDependencies' tasks executed in the
+ * current build, so the aggregated reports contain exactly the projects validated in this build (and no stale results
+ * of earlier builds).
  */
 internal abstract class PackageStructureViolationCollector : BuildService<BuildServiceParameters.None> {
     private val violationsByTaskPath = ConcurrentHashMap<String, List<ReportedViolation>>()
@@ -33,7 +34,8 @@ internal abstract class PackageStructureViolationCollector : BuildService<BuildS
 
 /**
  * Writes the violations of all projects validated in the current build to aggregated reports in the root project.
- * It finalizes the 'validatePackageStructure' task of every project, so it also runs if a validation fails.
+ * It finalizes the 'validatePackageStructure' and 'validateComponentDependencies' tasks of every project, so it also
+ * runs if a validation fails.
  */
 @DisableCachingByDefault(because = "The task only aggregates the results of other tasks of the same build.")
 internal abstract class PackageStructureReportAggregationTask : SimpleTask() {
@@ -63,7 +65,7 @@ internal abstract class PackageStructureReportAggregationTask : SimpleTask() {
             sarifBaseDirectory = reportBaseDirectory.get().asFile,
             codeQualityFile = codeQualityReport.get().asFile,
             codeQualityBaseDirectory = File(codeQualityBaseDirectory.get()),
-            rules = PackageStructureRule.entries,
+            rules = PackageStructureRule.entries + HiddenComponentDependencyRule,
             violations = violations,
         )
         logger.info(

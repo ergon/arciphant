@@ -23,8 +23,8 @@ internal fun writePackageStructureCodeQualityReport(
             "description" to violation.message,
             "categories" to listOf("Style"),
             "severity" to "critical",
-            // one violation per rule and file, so both identify it — without the line, which may move
-            "fingerprint" to sha256("${violation.ruleId}:$path"),
+            // without the line, which may move
+            "fingerprint" to sha256(listOfNotNull(violation.ruleId, path, violation.fingerprintDetail).joinToString(":")),
             "location" to mapOf(
                 "path" to path,
                 "lines" to mapOf("begin" to violation.line),

@@ -14,4 +14,7 @@ internal interface ReportedViolation {
     val message: String
     val file: File
     val line: Int
+
+    /** Tells several violations of one rule in one file apart. Without absolute paths, since they differ per checkout. */
+    val fingerprintDetail: String? get() = null
 }

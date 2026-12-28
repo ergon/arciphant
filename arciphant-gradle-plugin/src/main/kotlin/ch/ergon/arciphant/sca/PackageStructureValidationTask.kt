@@ -185,7 +185,7 @@ private fun Project.registerValidatePackageStructureAggregateTask() {
     val collector = packageStructureViolationCollector()
     val aggregationTask = tasks.register(AGGREGATE_REPORTS_TASK, PackageStructureReportAggregationTask::class.java) {
         group = GROUP
-        description = "Aggregates the package structure reports of all projects validated in this build."
+        description = "Aggregates the package structure and component dependency reports of all projects validated in this build."
         // the validations finalize this task; it waits for all of them in the task graph
         mustRunAfter(validationTaskPaths)
         outputs.upToDateWhen { false }
@@ -277,5 +277,5 @@ private const val VALIDATE_PACKAGE_STRUCTURE_TASK = "validatePackageStructure"
 private const val GROUP = "verification"
 private const val SARIF_REPORT_PATH = "reports/arciphant/validatePackageStructure.sarif"
 private const val CODE_QUALITY_REPORT_PATH = "reports/arciphant/gl-code-quality-report.json"
-private const val AGGREGATE_REPORTS_TASK = "aggregatePackageStructureReports"
+internal const val AGGREGATE_REPORTS_TASK = "aggregatePackageStructureReports"
 private const val REPORTS_EXTENSION = "reports"

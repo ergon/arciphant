@@ -14,6 +14,7 @@ import ch.ergon.arciphant.core.statedProjectDirs
 import ch.ergon.arciphant.core.toProjectConfigs
 import ch.ergon.arciphant.core.verifyDistinctProjectDirs
 import ch.ergon.arciphant.dsl.ArciphantDsl
+import ch.ergon.arciphant.sca.registerValidateComponentDependenciesTask
 import ch.ergon.arciphant.sca.registerValidatePackageStructureTask
 import ch.ergon.arciphant.sca.validatedProjectsByPath
 import org.gradle.api.initialization.Settings
@@ -62,6 +63,7 @@ class ArciphantSettingsPlugin {
                         packageStructureValidationSettings,
                         validatedProjectsByPath[path],
                     )
+                    registerValidateComponentDependenciesTask(projectConfigs, settings)
                 }
             }
 
