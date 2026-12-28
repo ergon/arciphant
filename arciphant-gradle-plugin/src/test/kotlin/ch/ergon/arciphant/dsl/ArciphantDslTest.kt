@@ -536,7 +536,7 @@ class ArciphantDslTest {
         }
 
         @Test
-        fun `it should keep the exposure when a component is extended without it`() {
+        fun `it should keep the exposure when a component is extended`() {
             with(dsl) {
                 val template = template().createComponent("bl", exposed = false)
                 module(name = "orders", template = template)
@@ -544,17 +544,6 @@ class ArciphantDslTest {
             }
 
             assertThat(moduleRepository.loadSingleComponent().exposed).isFalse()
-        }
-
-        @Test
-        fun `it should override the exposure when a component is extended with it`() {
-            with(dsl) {
-                val template = template().createComponent("bl", exposed = false)
-                module(name = "orders", template = template)
-                    .extendComponent("bl", exposed = true)
-            }
-
-            assertThat(moduleRepository.loadSingleComponent().exposed).isTrue()
         }
 
         @Test

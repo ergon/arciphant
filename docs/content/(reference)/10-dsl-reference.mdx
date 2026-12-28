@@ -236,16 +236,14 @@ extendComponent(
     dependencies: Set<String> = emptySet(),
     apiDependencies: Set<String> = emptySet(),
     friendDependencies: Set<String> = emptySet(),
-    exposed: Boolean? = null,
 )
 ```
 
 Adds the given dependencies to an already declared (typically inherited) component — see
 [Extending components](/declare-structure#extending-components). If `plugin` is set, it replaces the component's
-plugin; otherwise the existing plugin is kept. The same applies to `exposed` — see
-[Hiding components from other modules](/declare-structure#hiding-components-from-other-modules). Everything else
-about the component remains untouched. Each component can be extended at most once per module or template; extending a
-component that does not exist is a configuration error.
+plugin; otherwise the existing plugin is kept. Everything else about the component remains untouched, also whether it is
+[exposed](/declare-structure#hiding-components-from-other-modules). Each component can be extended at most once per
+module or template; extending a component that does not exist is a configuration error.
 
 ## Dependencies in build scripts
 

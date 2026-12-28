@@ -176,7 +176,7 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
         dependsOn = dependsOn + extension.additionalDependencies,
         withTestSourceSet = withTestSourceSet,
         withTestFixturesSourceSet = withTestFixturesSourceSet,
-        exposed = extension.exposed ?: exposed,
+        exposed = exposed,
     )
 
     private fun Collection<Component>.validate() = forEach { it.validate() }

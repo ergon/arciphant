@@ -320,8 +320,7 @@ val moduleTemplate = template()
     .createComponent(name = "db", dependencies = setOf("api"), exposed = false)
 ```
 
-`extendComponent` can change the value for a single module or template, e.g.
-`.extendComponent(name = "db", exposed = true)`.
+`extendComponent` cannot change the value: the place that creates a component decides whether it is exposed.
 
 An exposed component must not list a hidden component of its module in `apiDependencies`, because this would pass the
 hidden component on to other modules. Arciphant reports this as a configuration error.
