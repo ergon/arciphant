@@ -360,7 +360,7 @@ class ComponentDependencyValidationPluginTest {
         const val PERSISTENCE_VIOLATION =
             "component 'persistence' of module 'payment' must not depend on component 'persistence' of module 'ledger', because that component is not exposed."
         const val LAYERS =
-            """val layers = template().createComponent("api").createComponent("persistence", dependencies = setOf("api"), exposed = false)"""
+            """val layers = template().createComponent("api", exposed = true).createComponent("persistence", dependencies = setOf("api"))"""
         val MODULE_USING_LIBRARY = """
             $LAYERS
             val shared = library("shared", template = layers, optIn = true)

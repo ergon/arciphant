@@ -400,7 +400,7 @@ class SourceSetLayoutConfigurerTest {
             val module = domainModule(component(ComponentReference("domain")))
             val exam = DomainModule(
                 reference = ModuleReference(name = "exam"),
-                components = setOf(component(ComponentReference("api"))),
+                components = setOf(component(ComponentReference("api"), exposed = true)),
             )
             val moduleProject = javaProject(root = root)
             val examProject = javaProject(name = "exam", root = root)

@@ -305,20 +305,21 @@ available on templates, so a template that extends another template can extend t
 extending a component that does not exist. Each component can be extended at most once per module or template.
 :::
 
-## Hiding components from other modules
+## Exposing components to other modules
 
-By default, a build script can declare a dependency on every component of another module, e.g. with
-[`arciphant.component(...)`](/component-layouts#component-dependencies-in-build-scripts). With `exposed = false`, a
-component is hidden: only components of its own module may depend on it. The exception is a
-[used library](#shared-code): the same-named component of a module that uses the library may depend on it. That
-component must be hidden as well: it has an `api` dependency on the library component and would pass it on to other
-modules.
+By default, a component is hidden: only components of its own module may depend on it. With `exposed = true`, a build
+script of another module can declare a dependency on the component, e.g. with
+[`arciphant.component(...)`](/component-layouts#component-dependencies-in-build-scripts).
 
-```kotlin {3}
+```kotlin {2}
 val moduleTemplate = template()
-    .createComponent(name = "api")
-    .createComponent(name = "db", dependencies = setOf("api"), exposed = false)
+    .createComponent(name = "api", exposed = true)
+    .createComponent(name = "db", dependencies = setOf("api"))
 ```
+
+A hidden component of a [used library](#shared-code) is the exception: the same-named component of a module that uses
+the library may depend on it. That component must be hidden as well: it has an `api` dependency on the library
+component and would pass it on to other modules.
 
 `extendComponent` cannot change the value: the place that creates a component decides whether it is exposed.
 

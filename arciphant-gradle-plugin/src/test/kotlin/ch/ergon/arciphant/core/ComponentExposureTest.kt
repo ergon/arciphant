@@ -13,7 +13,7 @@ import org.junit.jupiter.api.TestFactory
 class ComponentExposureTest {
 
     private val components = setOf(
-        component(ComponentReference("api")),
+        component(ComponentReference("api"), exposed = true),
         component(ComponentReference("bl"), exposed = false),
         component(ComponentReference("persistence"), exposed = false),
     )

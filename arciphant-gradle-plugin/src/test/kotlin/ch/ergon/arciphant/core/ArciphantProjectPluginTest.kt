@@ -45,7 +45,7 @@ class ArciphantProjectPluginTest {
             arciphant {
                 sourceSetComponentLayout()
 
-                module("producer").createComponent("api")
+                module("producer").createComponent("api", exposed = true)
                 module("consumer").createComponent("application")
             }
             """
@@ -109,7 +109,7 @@ class ArciphantProjectPluginTest {
             arciphant {
                 sourceSetComponentLayout()
 
-                module("producer").createComponent("api")
+                module("producer").createComponent("api", exposed = true)
                 bundle("application")
             }
             """
@@ -169,7 +169,7 @@ class ArciphantProjectPluginTest {
             }
 
             arciphant {
-                module("producer").createComponent("api")
+                module("producer").createComponent("api", exposed = true)
                 module("consumer").createComponent("application")
             }
             """

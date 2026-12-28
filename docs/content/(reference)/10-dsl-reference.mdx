@@ -167,7 +167,7 @@ createComponent(
     friendDependencies: Set<String> = emptySet(),
     withTestSourceSet: Boolean? = null,
     withTestFixturesSourceSet: Boolean? = null,
-    exposed: Boolean = true,
+    exposed: Boolean = false,
 )
 ```
 
@@ -215,9 +215,9 @@ createComponent(
     },
     exposed: {
       type: "Boolean",
-      default: "true",
+      default: "false",
       description:
-        "Whether components of other modules may depend on this component. An exposed component must not have an api dependency on a hidden component of its module, and the same-named component of a used library must not be hidden. See Hiding components from other modules in Declare Structure.",
+        "Whether components of other modules may depend on this component. An exposed component must not have an api dependency on a hidden component of its module, and the same-named component of a used library must not be hidden. See Exposing components to other modules in Declare Structure.",
     },
   }}
 />
@@ -242,7 +242,7 @@ extendComponent(
 Adds the given dependencies to an already declared (typically inherited) component — see
 [Extending components](/declare-structure#extending-components). If `plugin` is set, it replaces the component's
 plugin; otherwise the existing plugin is kept. Everything else about the component remains untouched, also whether it is
-[exposed](/declare-structure#hiding-components-from-other-modules). Each component can be extended at most once per
+[exposed](/declare-structure#exposing-components-to-other-modules). Each component can be extended at most once per
 module or template; extending a component that does not exist is a configuration error.
 
 ## Dependencies in build scripts
@@ -268,7 +268,7 @@ dependencies {
 </CodeGroup>
 
 The `arciphant.component(module, component)` function creates a dependency notation for a component of another module, resolved
-from the Arciphant configuration. It is available in both component layouts and registered on every Gradle project, 
+from the Arciphant configuration. The component must be declared with `exposed = true`. It is available in both component layouts and registered on every Gradle project, 
 but on bundle projects and projects not managed by Arciphant, test fixtures are *not* linked automatically. See
 [Component dependencies in build scripts](/component-layouts#component-dependencies-in-build-scripts).
 

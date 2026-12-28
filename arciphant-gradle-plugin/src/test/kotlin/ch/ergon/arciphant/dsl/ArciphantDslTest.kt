@@ -522,17 +522,17 @@ class ArciphantDslTest {
     inner class ExposedTest {
 
         @Test
-        fun `it should expose a component by default`() {
-            with(dsl) { module(name = "orders").createComponent("api") }
+        fun `it should hide a component by default`() {
+            with(dsl) { module(name = "orders").createComponent("bl") }
 
-            assertThat(moduleRepository.loadSingleComponent().exposed).isTrue()
+            assertThat(moduleRepository.loadSingleComponent().exposed).isFalse()
         }
 
         @Test
-        fun `it should hide a component`() {
-            with(dsl) { module(name = "orders").createComponent("bl", exposed = false) }
+        fun `it should expose a component`() {
+            with(dsl) { module(name = "orders").createComponent("api", exposed = true) }
 
-            assertThat(moduleRepository.loadSingleComponent().exposed).isFalse()
+            assertThat(moduleRepository.loadSingleComponent().exposed).isTrue()
         }
 
         @Test
@@ -551,7 +551,7 @@ class ArciphantDslTest {
             with(dsl) {
                 module(name = "orders")
                     .createComponent("bl", exposed = false)
-                    .createComponent("api", apiDependencies = setOf("bl"))
+                    .createComponent("api", apiDependencies = setOf("bl"), exposed = true)
             }
 
             assertThatThrownBy { moduleRepository.load() }.hasMessage(
@@ -714,7 +714,7 @@ class ArciphantDslTest {
                 .createComponent("persistence", exposed = false)
             private val exposedPersistence = dsl.template()
                 .createComponent("api")
-                .createComponent("persistence")
+                .createComponent("persistence", exposed = true)
 
             @Test
             fun `it should reject an exposed component over a hidden component of a library that the module names`() {

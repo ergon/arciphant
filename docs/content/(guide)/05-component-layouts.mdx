@@ -312,7 +312,8 @@ A component of another module can be referenced by the module and component name
 directly in the `dependencies` block — in the same style as external dependencies. The function `component` of the
 `arciphant` extension registered by Arciphant creates the dependency notation; it is available in both component
 layouts. Arciphant resolves the target Gradle project path from the module configuration, so no project path has to be spelled out, and completes the
-dependency automatically:
+dependency automatically. The component must be
+[exposed](/declare-structure#exposing-components-to-other-modules):
 
 <Tabs>
 <Tab title="Project layout">

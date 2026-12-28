@@ -20,7 +20,7 @@ arciphant {
     sourceSetComponentLayout()
 
     val commonModuleTemplate = template()
-        .createComponent(name = "api") // the module's public contract, usable from other modules
+        .createComponent(name = "api", exposed = true) // the module's public contract, usable from other modules
         .createComponent(name = "domain", apiDependencies = setOf("api"))
         .createComponent(name = "db", plugin = "jooq-component", dependencies = setOf("domain"))
         .createComponent(name = "webApi", plugin = "spring-web-component")

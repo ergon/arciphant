@@ -409,7 +409,7 @@ class ArciphantSettingsPluginTest {
             """
             sourceSetComponentLayout()
 
-            module("producer").createComponent("api")
+            module("producer").createComponent("api", exposed = true)
             module("consumer").createComponent("application")
             """
         )
@@ -604,7 +604,7 @@ class ArciphantSettingsPluginTest {
         fun `it should let unmanaged projects depend on components in the project layout`() {
             settingsFileWithArciphant(
                 """
-                module("producer").createComponent("api")
+                module("producer").createComponent("api", exposed = true)
                 """
             )
             settingsFile.appendText("\ninclude(\"e2e\")\n")

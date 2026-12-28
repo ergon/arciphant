@@ -46,7 +46,7 @@ class FunctionalModuleBuilder internal constructor(
      * [friendDependencies] become implementation dependencies, and the component may additionally access the Kotlin
      * `internal` declarations of these components. Only supported in the source set component layout.
      *
-     * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
+     * A component is hidden unless it is [exposed]: only components of its own module may depend on a hidden component. An exposed
      * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
      * component on to other modules. For the same reason, the same-named component of a library that the module uses
      * must not be hidden.
@@ -59,7 +59,7 @@ class FunctionalModuleBuilder internal constructor(
         friendDependencies: Set<String> = emptySet(),
         withTestSourceSet: Boolean? = null,
         withTestFixturesSourceSet: Boolean? = null,
-        exposed: Boolean = true,
+        exposed: Boolean = false,
     ): FunctionalModuleBuilder {
         componentsBuilder.doCreateComponent(
             name = name,
@@ -121,7 +121,7 @@ class ModuleTemplateBuilder internal constructor(
         friendDependencies: Set<String> = emptySet(),
         withTestSourceSet: Boolean? = null,
         withTestFixturesSourceSet: Boolean? = null,
-        exposed: Boolean = true,
+        exposed: Boolean = false,
     ): ModuleTemplateBuilder {
         componentsBuilder.doCreateComponent(
             name = name,

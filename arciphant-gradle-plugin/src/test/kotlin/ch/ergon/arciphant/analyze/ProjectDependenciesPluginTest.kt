@@ -53,7 +53,7 @@ class ProjectDependenciesPluginTest {
             """
             sourceSetComponentLayout()
 
-            module("producer").createComponent("api")
+            module("producer").createComponent("api", exposed = true)
             module("consumer")
                 .createComponent("domain")
                 .createComponent("application", dependencies = setOf("domain"))

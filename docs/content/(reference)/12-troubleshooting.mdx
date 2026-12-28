@@ -107,8 +107,8 @@ single `extendComponent` with all additional `dependencies` and `apiDependencies
 component 'web' of module 'orders' must not depend on component 'db' of module 'customers', because that component is not exposed.
 ```
 
-The component `db` is declared with `exposed = false`, so only components of its own module may depend on it. Depend on
-an exposed component of the module instead, or remove `exposed = false` if other modules may use the component. If the
+The component `db` is not declared with `exposed = true`, so only components of its own module may depend on it. Depend
+on an exposed component of the module instead, or declare `db` with `exposed = true` if other modules may use it. If the
 message starts with the module instead of a component, the dependency is in a configuration that all components of the
 module share (e.g. `implementation` in the source set layout). See
 [Validate component dependencies](/validate-project-structure#validate-component-dependencies).
@@ -166,8 +166,8 @@ Arciphant configuration error: Component 'persistence' of module 'orders' is exp
 ```
 
 The component gets an `api` dependency on the same-named component of each library that its module uses. An exposed
-component would pass the hidden library component on to other modules. Hide the component of the module with
-`exposed = false`, or expose the component of the library. The message says `of library` when a library uses the
+component would pass the hidden library component on to other modules. Hide the component of the module by removing
+`exposed = true`, or expose the component of the library with `exposed = true`. The message says `of library` when a library uses the
 library.
 
 ## Option rejected for the current component layout

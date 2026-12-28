@@ -19,7 +19,7 @@ plugins {
 
 arciphant {
     val commonModuleTemplate = template()
-        .createComponent(name = "api", plugin = "spring-component")
+        .createComponent(name = "api", plugin = "spring-component", exposed = true)
         .createComponent(name = "domain", plugin = "spring-component", apiDependencies = setOf("api"))
         .createComponent(name = "db", plugin = "jooq-component", dependencies = setOf("domain"))
         .createComponent(name = "web-api", plugin = "spring-web-component")

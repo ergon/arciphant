@@ -195,8 +195,9 @@ project path (e.g. `:orders:domain`) can be overridden as well; this takes prece
 
 ## Validate component dependencies
 
-A component with [`exposed = false`](/declare-structure#hiding-components-from-other-modules) is hidden from other
-modules. The [task `validateComponentDependencies`](/tasks#validatecomponentdependencies) fails if a component depends
+A component is hidden from other modules unless it is declared with
+[`exposed = true`](/declare-structure#exposing-components-to-other-modules). The
+[task `validateComponentDependencies`](/tasks#validatecomponentdependencies) fails if a component depends
 on a hidden component of another module. It checks every project dependency in a production configuration (`api`,
 `implementation`, `compileOnly`, `compileOnlyApi` and `runtimeOnly` of a component), whether it is declared with
 `arciphant.component(...)` or with `project(...)`.
