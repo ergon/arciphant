@@ -12,8 +12,10 @@ import ch.ergon.arciphant.util.verify
 internal class ModuleRepository(private val dsl: ArciphantDsl) {
 
     fun load(): List<Module> {
-        val modules = dsl.functionalModules.map { it.create() } + dsl.bundleModules.map { it.createBundleModule() }
+        val functionalModules = dsl.functionalModules.associateWith { it.create() }
+        val modules = functionalModules.values + dsl.bundleModules.map { it.createBundleModule() }
         modules.verifyDistinctProjectPaths()
+        verifyUsedLibraries(functionalModules)
         return modules
     }
 
@@ -26,13 +28,82 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
         }
     }
 
+    private fun verifyUsedLibraries(modules: Map<FunctionalModuleBuilder, FunctionalModule>) {
+        val builders = modules.keys
+        builders.forEach { it.verifyUsesOnlyLibraries() }
+        builders.forEach { it.verifyDoesNotUseItself() }
+        builders.verifyNoLibraryCycle()
+        builders.forEach { it.verifyCommonComponentNames(modules) }
+    }
+
+    private fun FunctionalModuleBuilder.verifyUsesOnlyLibraries() {
+        allNamedLibraries().forEach { used ->
+            verify(used.moduleType == LIBRARY) { "${typeName()} '$name' uses '${used.name}', which is not a library." }
+        }
+    }
+
+    private fun FunctionalModuleBuilder.verifyDoesNotUseItself() {
+        verify(this !in allNamedLibraries()) { "${typeName()} '$name' uses itself." }
+    }
+
+    private fun Collection<FunctionalModuleBuilder>.verifyNoLibraryCycle() {
+        val cycleFree = mutableSetOf<FunctionalModuleBuilder>()
+        fun visit(library: FunctionalModuleBuilder, path: List<FunctionalModuleBuilder>) {
+            if (library in cycleFree) return
+            val cycleStart = path.indexOf(library)
+            verify(cycleStart < 0) { cycleMessage(path.drop(cycleStart)) }
+            library.allNamedLibraries().forEach { visit(it, path + library) }
+            cycleFree.add(library)
+        }
+        forEach { visit(it, emptyList()) }
+    }
+
+    private fun cycleMessage(cycle: List<FunctionalModuleBuilder>): String {
+        val names = cycle.map { it.name }
+        val first = names.indexOf(names.min())
+        val orderedNames = names.drop(first) + names.take(first) + names[first]
+        return "Libraries use each other in a cycle: ${orderedNames.joinToString(" -> ")}."
+    }
+
+    private fun FunctionalModuleBuilder.verifyCommonComponentNames(
+        modules: Map<FunctionalModuleBuilder, FunctionalModule>,
+    ) {
+        val componentNames = modules.getValue(this).componentNames()
+        allNamedLibraries().forEach { library ->
+            verify(modules.getValue(library).componentNames().any { it in componentNames }) {
+                "${typeName()} '$name' and library '${library.name}' have no component name in common."
+            }
+        }
+    }
+
+    private fun FunctionalModule.componentNames() = components.map { it.reference.name }.toSet()
+
+    private fun FunctionalModuleBuilder.typeName() = when (moduleType) {
+        LIBRARY -> "Library"
+        DOMAIN -> "Module"
+    }
+
+    private fun FunctionalModuleBuilder.usedLibraryReferences(): Set<ModuleReference> {
+        val globalLibraries = when (moduleType) {
+            LIBRARY -> emptyList()
+            DOMAIN -> dsl.functionalModules.filter { it.moduleType == LIBRARY && !it.optIn }
+        }
+        return (globalLibraries + allNamedLibraries()).map { it.reference() }.toSet()
+    }
+
+    private fun FunctionalModuleBuilder.allNamedLibraries(): Set<FunctionalModuleBuilder> =
+        namedLibraries + templates.flatMap { it.allNamedLibraries() }
+
+    private fun ModuleTemplateBuilder.allNamedLibraries(): Set<FunctionalModuleBuilder> =
+        namedLibraries + extends.flatMap { it.allNamedLibraries() }
+
     private fun FunctionalModuleBuilder.create(): FunctionalModule {
         val components = build()
         components.validate()
         verifyNoHiddenApiDependencies(components)
         return when (moduleType) {
-            LIBRARY -> LibraryModule(this.reference(), components, projectDir)
-            DOMAIN -> DomainModule(this.reference(), components, projectDir)
+            LIBRARY -> LibraryModule(this.reference(), components, projectDir, usedLibraryReferences(), optIn)
+            DOMAIN -> DomainModule(this.reference(), components, projectDir, usedLibraryReferences())
         }
     }
 

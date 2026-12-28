@@ -24,6 +24,7 @@ internal data class LibraryModule(
     override val components: Set<Component>,
     override val projectDir: String? = null,
     override val usedLibraries: Set<ModuleReference> = emptySet(),
+    val optIn: Boolean = false,
 ) : FunctionalModule
 
 internal data class BundleModule(

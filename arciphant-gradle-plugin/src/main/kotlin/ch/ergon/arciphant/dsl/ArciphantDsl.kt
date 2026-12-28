@@ -63,14 +63,28 @@ open class ArciphantDsl {
         return ModuleTemplateBuilder(extends)
     }
 
-    fun library(name: String, basePath: String? = null, projectDir: String? = null, template: ModuleTemplateBuilder) =
-        library(name, basePath, projectDir, setOf(template))
-
+    /**
+     * A library with [optIn] = true is used only by the modules that name it in `usesLibraries(...)`. Without it,
+     * every domain module uses the library; other libraries still have to name it.
+     */
     fun library(
         name: String,
         basePath: String? = null,
         projectDir: String? = null,
-        templates: Set<ModuleTemplateBuilder> = emptySet()
+        template: ModuleTemplateBuilder,
+        optIn: Boolean = false,
+    ) = library(name, basePath, projectDir, setOf(template), optIn)
+
+    /**
+     * A library with [optIn] = true is used only by the modules that name it in `usesLibraries(...)`. Without it,
+     * every domain module uses the library; other libraries still have to name it.
+     */
+    fun library(
+        name: String,
+        basePath: String? = null,
+        projectDir: String? = null,
+        templates: Set<ModuleTemplateBuilder> = emptySet(),
+        optIn: Boolean = false,
     ): FunctionalModuleBuilder {
         verifyName(name, "library")
         return FunctionalModuleBuilder(
@@ -78,7 +92,8 @@ open class ArciphantDsl {
             basePath,
             projectDir,
             templates,
-            FunctionalModuleType.LIBRARY
+            FunctionalModuleType.LIBRARY,
+            optIn
         ).also { functionalModules.add(it) }
     }
 

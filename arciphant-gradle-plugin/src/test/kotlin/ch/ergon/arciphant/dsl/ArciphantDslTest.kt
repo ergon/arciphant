@@ -594,6 +594,131 @@ class ArciphantDslTest {
     }
 
     @Nested
+    inner class LibrariesTest {
+
+        private val a = ModuleReference(name = "a")
+        private val b = ModuleReference(name = "b")
+
+        private val layers = dsl.template().createComponent("api")
+
+        private fun library(name: String, optIn: Boolean = false) =
+            dsl.library(name = name, template = layers, optIn = optIn)
+
+        private fun module(template: ModuleTemplateBuilder = layers) = dsl.module(name = "m", template = template)
+
+        private fun usedLibrariesOf(moduleName: String) = moduleRepository.load()
+            .filterIsInstance<FunctionalModule>()
+            .single { it.reference.name == moduleName }
+            .usedLibraries
+
+        private fun assertConfigurationError(message: String) {
+            assertThatThrownBy { moduleRepository.load() }.hasMessage("Arciphant configuration error: $message")
+        }
+
+        @Test
+        fun `it should use every library without optIn in a domain module`() {
+            library("a")
+            module()
+
+            assertThat(usedLibrariesOf("m")).containsExactly(a)
+        }
+
+        @Test
+        fun `it should not use a library with optIn in a domain module`() {
+            library("a", optIn = true)
+            module()
+
+            assertThat(usedLibrariesOf("m")).isEmpty()
+        }
+
+        @Test
+        fun `it should use the libraries that a module names`() {
+            val libraryA = library("a", optIn = true)
+            module().usesLibraries(libraryA)
+
+            assertThat(usedLibrariesOf("m")).containsExactly(a)
+        }
+
+        @Test
+        fun `it should use the libraries of a template and of the templates it extends`() {
+            val libraryA = library("a", optIn = true)
+            val libraryB = library("b", optIn = true)
+            val template1 = dsl.template().usesLibraries(libraryA)
+            val template2 = dsl.template(extends = template1).createComponent("api").usesLibraries(libraryB)
+            module(template = template2)
+
+            assertThat(usedLibrariesOf("m")).containsExactlyInAnyOrder(a, b)
+        }
+
+        @Test
+        fun `it should add up several calls`() {
+            val libraryA = library("a", optIn = true)
+            val libraryB = library("b", optIn = true)
+            module().usesLibraries(libraryA).usesLibraries(libraryB)
+
+            assertThat(usedLibrariesOf("m")).containsExactlyInAnyOrder(a, b)
+        }
+
+        @Test
+        fun `it should accept a library without optIn that a module names`() {
+            val libraryA = library("a")
+            module().usesLibraries(libraryA)
+
+            assertThat(usedLibrariesOf("m")).containsExactly(a)
+        }
+
+        @Test
+        fun `it should not use a library without optIn in another library`() {
+            library("a")
+            library("b")
+
+            assertThat(usedLibrariesOf("b")).isEmpty()
+        }
+
+        @Test
+        fun `it should let a library use a library`() {
+            val libraryA = library("a", optIn = true)
+            library("b", optIn = true).usesLibraries(libraryA)
+
+            assertThat(usedLibrariesOf("b")).containsExactly(a)
+        }
+
+        @Test
+        fun `it should reject a module that is not a library`() {
+            val x = dsl.module(name = "x")
+            module().usesLibraries(x)
+
+            assertConfigurationError("Module 'm' uses 'x', which is not a library.")
+        }
+
+        @Test
+        fun `it should reject a library that uses itself`() {
+            val libraryA = library("a", optIn = true)
+            layers.usesLibraries(libraryA)
+
+            assertConfigurationError("Library 'a' uses itself.")
+        }
+
+        @Test
+        fun `it should reject a cycle of libraries`() {
+            val libraryB = library("b", optIn = true)
+            val libraryA = library("a", optIn = true)
+            libraryA.usesLibraries(libraryB)
+            libraryB.usesLibraries(libraryA)
+
+            assertConfigurationError("Libraries use each other in a cycle: a -> b -> a.")
+        }
+
+        @Test
+        fun `it should reject a library without a common component name`() {
+            val libraryA = library("a")
+            dsl.module(name = "m").createComponent("web").usesLibraries(libraryA)
+
+            assertConfigurationError("Module 'm' and library 'a' have no component name in common.")
+        }
+    }
+
+    @Nested
     inner class CompleteExampleTest {
         private val path = emptyList<String>()
 
@@ -680,6 +805,7 @@ class ArciphantDslTest {
                 DomainModule(
                     reference = customerModuleRef,
                     components = setOf(domainComponent, dbComponent, webApiComponent, webComponent),
+                    usedLibraries = setOf(sharedModuleRef),
                 ),
                 DomainModule(
                     reference = orderModuleRef,
@@ -690,10 +816,12 @@ class ArciphantDslTest {
                         webComponent,
                         externalApiComponent
                     ),
+                    usedLibraries = setOf(sharedModuleRef),
                 ),
                 DomainModule(
                     reference = inventoryModuleRef,
                     components = setOf(component(reference = ComponentReference("main"))),
+                    usedLibraries = setOf(sharedModuleRef),
                 ),
                 BundleModule(
                     reference = orderingModuleRef,

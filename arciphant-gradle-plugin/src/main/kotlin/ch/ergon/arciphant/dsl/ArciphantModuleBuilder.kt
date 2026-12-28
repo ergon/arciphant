@@ -24,8 +24,19 @@ class FunctionalModuleBuilder internal constructor(
     projectDir: String?,
     internal val templates: Set<ModuleTemplateBuilder>,
     internal val moduleType: FunctionalModuleType,
+    internal val optIn: Boolean = false,
 ) : ModuleBuilder(name, basePath, projectDir) {
     internal val componentsBuilder = ComponentsBuilder()
+    internal val namedLibraries = mutableSetOf<FunctionalModuleBuilder>()
+
+    /**
+     * The module uses the given [libraries]: its components depend on the same-named components of these libraries.
+     * Several calls add up. Only libraries can be used, and each needs a component name in common with the module.
+     */
+    fun usesLibraries(vararg libraries: FunctionalModuleBuilder): FunctionalModuleBuilder {
+        namedLibraries.addAll(libraries)
+        return this
+    }
 
     /**
      * [dependencies] become implementation dependencies of the component; [apiDependencies] become api
@@ -95,6 +106,16 @@ class ModuleTemplateBuilder internal constructor(
     internal val extends: List<ModuleTemplateBuilder>,
 ) {
     internal val componentsBuilder = ComponentsBuilder()
+    internal val namedLibraries = mutableSetOf<FunctionalModuleBuilder>()
+
+    /**
+     * Every module built from this template, or from a template that extends it, uses the given [libraries]. Several
+     * calls add up. A library built from this template cannot be named here, since it would use itself.
+     */
+    fun usesLibraries(vararg libraries: FunctionalModuleBuilder): ModuleTemplateBuilder {
+        namedLibraries.addAll(libraries)
+        return this
+    }
 
     /**
      * [dependencies] become implementation dependencies of the component; [apiDependencies] become api
