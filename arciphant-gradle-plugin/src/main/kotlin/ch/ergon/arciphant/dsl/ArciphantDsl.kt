@@ -63,10 +63,7 @@ open class ArciphantDsl {
         return ModuleTemplateBuilder(extends)
     }
 
-    /**
-     * A library with [optIn] = true is used only by the modules that name it in `usesLibraries(...)`. Without it,
-     * every domain module uses the library; other libraries still have to name it.
-     */
+    /** See the overload of [library] that takes `templates`. */
     fun library(
         name: String,
         basePath: String? = null,

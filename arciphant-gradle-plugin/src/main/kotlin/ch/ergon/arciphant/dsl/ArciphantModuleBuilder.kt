@@ -77,11 +77,7 @@ class FunctionalModuleBuilder internal constructor(
     /**
      * Adds the given dependencies to an already declared (typically inherited) component. If [plugin] or [exposed] is
      * set, it replaces the value of the component; otherwise the existing value remains untouched.
-     *
-     * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
-     * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
-     * component on to other modules. For the same reason, the same-named component of a library that the module uses
-     * must not be hidden.
+     * See [createComponent] for the rules of [exposed].
      */
     fun extendComponent(
         name: String,
@@ -119,19 +115,7 @@ class ModuleTemplateBuilder internal constructor(
         return this
     }
 
-    /**
-     * [dependencies] become implementation dependencies of the component; [apiDependencies] become api
-     * dependencies, which are additionally exposed to the component's consumers. The sets are separate —
-     * a component listed in [apiDependencies] or [friendDependencies] does not need to be repeated in [dependencies].
-     *
-     * [friendDependencies] become implementation dependencies, and the component may additionally access the Kotlin
-     * `internal` declarations of these components. Only supported in the source set component layout.
-     *
-     * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
-     * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
-     * component on to other modules. For the same reason, the same-named component of a library that the module uses
-     * must not be hidden.
-     */
+    /** See [FunctionalModuleBuilder.createComponent]. */
     fun createComponent(
         name: String,
         plugin: String? = null,
@@ -155,15 +139,7 @@ class ModuleTemplateBuilder internal constructor(
         return this
     }
 
-    /**
-     * Adds the given dependencies to an already declared (typically inherited) component. If [plugin] or [exposed] is
-     * set, it replaces the value of the component; otherwise the existing value remains untouched.
-     *
-     * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
-     * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
-     * component on to other modules. For the same reason, the same-named component of a library that the module uses
-     * must not be hidden.
-     */
+    /** See [FunctionalModuleBuilder.extendComponent]. */
     fun extendComponent(
         name: String,
         plugin: String? = null,
