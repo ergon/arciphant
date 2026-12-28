@@ -19,8 +19,8 @@ arciphant {
 
 The base path can also be a nested path (e.g. `backend:my-service` or `backend/my-service`).
 
-In addition to the global base path, every `module`, `library` and `bundle` accepts its own `basePath` parameter. It
-_overrides_ the global base path for that module:
+In addition to the default base path, every `module`, `library` and `bundle` accepts its own `basePath` parameter. It
+_overrides_ the default base path for that module:
 
 ```kotlin settings.gradle.kts {4}
 arciphant {

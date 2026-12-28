@@ -7,7 +7,7 @@ import ch.ergon.arciphant.util.verifyName
 
 open class ArciphantDsl {
 
-    internal var globalBasePath: String? = null
+    internal var defaultBasePath: String? = null
     internal var disableProjectFolderCreation: Boolean = false
     internal var disableQualifiedArchiveBaseName: Boolean? = null
     internal var componentLayout: ComponentLayout = PROJECT
@@ -22,7 +22,7 @@ open class ArciphantDsl {
     internal val packageStructureValidation = PackageStructureValidationBuilder()
 
     fun basePath(basePath: String) {
-        globalBasePath = basePath
+        defaultBasePath = basePath
     }
 
     fun disableProjectFolderCreation() {

@@ -53,8 +53,8 @@ Creates a [domain module](/concepts#module), instantiated from the given templat
     },
     basePath: {
       type: "String?",
-      default: "global base path",
-      description: "Overrides the global base path for this module.",
+      default: "default base path",
+      description: "Overrides the default base path for this module.",
     },
     "template / templates": {
       type: "ModuleTemplateBuilder",
@@ -96,8 +96,8 @@ Creates a [bundle module](/declare-structure#bundle-modules) that depends on the
     },
     basePath: {
       type: "String?",
-      default: "global base path",
-      description: "Overrides the global base path for this bundle.",
+      default: "default base path",
+      description: "Overrides the default base path for this bundle.",
     },
     plugin: {
       type: "String?",
