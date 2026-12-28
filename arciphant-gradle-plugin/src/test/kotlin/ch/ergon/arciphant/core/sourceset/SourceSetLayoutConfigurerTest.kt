@@ -14,6 +14,7 @@ import ch.ergon.arciphant.core.model.Dependency
 import ch.ergon.arciphant.core.model.DependencyType
 import ch.ergon.arciphant.core.model.DomainModule
 import ch.ergon.arciphant.core.model.FunctionalModule
+import ch.ergon.arciphant.core.model.LibraryModule
 import ch.ergon.arciphant.core.model.ModuleReference
 import ch.ergon.arciphant.core.model.Plugin
 import ch.ergon.arciphant.core.model.component
@@ -412,6 +413,79 @@ class SourceSetLayoutConfigurerTest {
             )
             configurer.configure(moduleProject)
             configurer.configure(examProject)
+            return moduleProject
+        }
+    }
+
+    @Nested
+    inner class UsedLibrariesTest {
+
+        private val root = ProjectBuilder.builder().withName("root").build()
+
+        @Test
+        fun `it should wire a used library into the same-named components`() {
+            val library = libraryModule(component(ComponentReference("api")), component(ComponentReference("bl")), name = "a")
+            val module = domainModule(
+                component(ComponentReference("api")),
+                component(ComponentReference("bl")),
+                name = "m",
+                usedLibraries = setOf(library.reference),
+            )
+
+            val moduleProject = configure(module, library)
+
+            listOf("api", "bl").forEach {
+                assertThat(moduleProject.configurations.getByName("${it}Api").projectDependencyConfigurations())
+                    .containsExactly("${it}ApiElements")
+                assertThat(moduleProject.configurations.getByName("${it}TestFixturesApi").projectDependencyConfigurations())
+                    .containsExactly("${it}TestFixturesApiElements")
+            }
+        }
+
+        @Test
+        fun `it should not wire a library that the module does not use`() {
+            val library = libraryModule(component(ComponentReference("api")), name = "a", optIn = true)
+            val module = domainModule(component(ComponentReference("api")), name = "m")
+
+            val moduleProject = configure(module, library)
+
+            assertThat(moduleProject.configurations.getByName("apiApi").projectDependencyPaths()).isEmpty()
+        }
+
+        @Test
+        fun `it should wire a library into a library that uses it`() {
+            val used = libraryModule(component(ComponentReference("api")), name = "a")
+            val using = libraryModule(component(ComponentReference("api")), name = "b", usedLibraries = setOf(used.reference))
+
+            val libraryProject = configure(using, used)
+
+            assertThat(libraryProject.configurations.getByName("apiApi").projectDependencyPaths()).containsExactly(":a")
+        }
+
+        @Test
+        fun `it should skip components without a same-named component`() {
+            val library = libraryModule(component(ComponentReference("api")), name = "a")
+            val module = domainModule(
+                component(ComponentReference("api")),
+                component(ComponentReference("web")),
+                name = "m",
+                usedLibraries = setOf(library.reference),
+            )
+
+            val moduleProject = configure(module, library)
+
+            assertThat(moduleProject.configurations.getByName("webApi").projectDependencyPaths()).isEmpty()
+        }
+
+        private fun configure(module: FunctionalModule, library: LibraryModule): Project {
+            val moduleProject = javaProject(name = module.reference.name, root = root)
+            javaProject(name = library.reference.name, root = root)
+            SourceSetLayoutConfigurer(
+                settings(),
+                listOf(module, library).map {
+                    GradleFunctionalModuleProjectConfig(GradleProjectPath.of(listOf(it.reference.name)), it)
+                },
+            ).configure(moduleProject)
             return moduleProject
         }
     }
@@ -837,9 +911,26 @@ class SourceSetLayoutConfigurerTest {
         }
     ).load()
 
-    private fun domainModule(vararg components: Component) = DomainModule(
-        reference = ModuleReference(name = "module"),
+    private fun domainModule(
+        vararg components: Component,
+        name: String = "module",
+        usedLibraries: Set<ModuleReference> = emptySet(),
+    ) = DomainModule(
+        reference = ModuleReference(name = name),
         components = components.toSet(),
+        usedLibraries = usedLibraries,
+    )
+
+    private fun libraryModule(
+        vararg components: Component,
+        name: String = "library",
+        usedLibraries: Set<ModuleReference> = emptySet(),
+        optIn: Boolean = false,
+    ) = LibraryModule(
+        reference = ModuleReference(name = name),
+        components = components.toSet(),
+        usedLibraries = usedLibraries,
+        optIn = optIn,
     )
 
     private fun Project.applyModuleConfig(module: FunctionalModule, settings: GlobalSettings) =

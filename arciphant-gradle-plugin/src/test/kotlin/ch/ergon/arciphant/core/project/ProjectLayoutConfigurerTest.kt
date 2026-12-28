@@ -84,7 +84,7 @@ class ProjectLayoutConfigurerTest {
                 component(ComponentReference("domain")),
                 component(ComponentReference("other")),
             )
-            val module = domainModule(component(ComponentReference("domain")))
+            val module = domainModule(component(ComponentReference("domain")), usedLibraries = setOf(library.reference))
             val domainProject = javaProject(":module:domain")
             project(":library:domain")
             project(":library:other")
@@ -103,6 +103,75 @@ class ProjectLayoutConfigurerTest {
             configurer(library).configure(libraryProject)
 
             assertThat(libraryProject.configuration("api").projectDependencyPaths()).isEmpty()
+        }
+    }
+
+    @Nested
+    inner class UsedLibrariesTest {
+
+        @Test
+        fun `it should wire a used library into the same-named components`() {
+            val library = libraryModule(component(ComponentReference("api")), component(ComponentReference("bl")), name = "a")
+            val module = domainModule(
+                component(ComponentReference("api")),
+                component(ComponentReference("bl")),
+                name = "m",
+                usedLibraries = setOf(library.reference),
+            )
+            val apiProject = javaProject(":m:api").also { it.pluginManager.apply("java-test-fixtures") }
+            val blProject = javaProject(":m:bl").also { it.pluginManager.apply("java-test-fixtures") }
+            project(":a:api")
+            project(":a:bl")
+
+            val configurer = configurer(module, library)
+            configurer.configure(apiProject)
+            configurer.configure(blProject)
+
+            assertThat(apiProject.configuration("api").projectDependencyPaths()).containsExactly(":a:api")
+            assertThat(apiProject.configuration("testFixturesApi").projectDependencyPaths()).contains(":a:api")
+            assertThat(blProject.configuration("api").projectDependencyPaths()).containsExactly(":a:bl")
+            assertThat(blProject.configuration("testFixturesApi").projectDependencyPaths()).contains(":a:bl")
+        }
+
+        @Test
+        fun `it should not wire a library that the module does not use`() {
+            val library = libraryModule(component(ComponentReference("api")), name = "a", optIn = true)
+            val module = domainModule(component(ComponentReference("api")), name = "m")
+            val apiProject = javaProject(":m:api")
+            project(":a:api")
+
+            configurer(module, library).configure(apiProject)
+
+            assertThat(apiProject.configuration("api").projectDependencyPaths()).isEmpty()
+        }
+
+        @Test
+        fun `it should wire a library into a library that uses it`() {
+            val used = libraryModule(component(ComponentReference("api")), name = "a")
+            val using = libraryModule(component(ComponentReference("api")), name = "b", usedLibraries = setOf(used.reference))
+            val apiProject = javaProject(":b:api")
+            project(":a:api")
+
+            configurer(used, using).configure(apiProject)
+
+            assertThat(apiProject.configuration("api").projectDependencyPaths()).containsExactly(":a:api")
+        }
+
+        @Test
+        fun `it should skip components without a same-named component`() {
+            val library = libraryModule(component(ComponentReference("api")), name = "a")
+            val module = domainModule(
+                component(ComponentReference("api")),
+                component(ComponentReference("web")),
+                name = "m",
+                usedLibraries = setOf(library.reference),
+            )
+            val webProject = javaProject(":m:web")
+            project(":a:api")
+
+            configurer(module, library).configure(webProject)
+
+            assertThat(webProject.configuration("api").projectDependencyPaths()).isEmpty()
         }
     }
 
@@ -444,14 +513,26 @@ class ProjectLayoutConfigurerTest {
     private fun settings(configure: ArciphantDsl.() -> Unit = {}) =
         GlobalSettingsRepository(ArciphantDsl().apply(configure)).load()
 
-    private fun domainModule(vararg components: Component, name: String = "module") = DomainModule(
+    private fun domainModule(
+        vararg components: Component,
+        name: String = "module",
+        usedLibraries: Set<ModuleReference> = emptySet(),
+    ) = DomainModule(
         reference = ModuleReference(name = name),
         components = components.toSet(),
+        usedLibraries = usedLibraries,
     )
 
-    private fun libraryModule(vararg components: Component, name: String = "library") = LibraryModule(
+    private fun libraryModule(
+        vararg components: Component,
+        name: String = "library",
+        usedLibraries: Set<ModuleReference> = emptySet(),
+        optIn: Boolean = false,
+    ) = LibraryModule(
         reference = ModuleReference(name = name),
         components = components.toSet(),
+        usedLibraries = usedLibraries,
+        optIn = optIn,
     )
 
     private fun bundleModule(vararg includes: ModuleReference, name: String = "bundle", plugin: Plugin? = null) =

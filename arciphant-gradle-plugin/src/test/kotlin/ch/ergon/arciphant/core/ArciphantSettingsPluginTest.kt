@@ -1240,6 +1240,77 @@ class ArciphantSettingsPluginTest {
     }
 
     @Nested
+    inner class UsedLibrariesTest {
+
+        @Nested
+        inner class SourceSetLayout {
+
+            @Test
+            fun `it should compile against a library that a module chooses and against the libraries of that library`() {
+                verifyChosenLibraries("sourceSetComponentLayout()") { module -> "$module/src/api/java" }
+            }
+        }
+
+        @Nested
+        inner class ProjectLayout {
+
+            @Test
+            fun `it should compile against a library that a module chooses and against the libraries of that library`() {
+                verifyChosenLibraries("") { module -> "$module/api/src/main/java" }
+            }
+        }
+
+        private fun verifyChosenLibraries(layout: String, sourceFolder: (String) -> String) {
+            settingsFileWithArciphant(
+                """
+                $layout
+                val template = template().createComponent("api")
+                val a = library("a", template = template, optIn = true)
+                val b = library("b", template = template, optIn = true).usesLibraries(a)
+                module("m", template = template).usesLibraries(b)
+                module("n", template = template)
+                """
+            )
+            // javac translates its messages into the language of the machine
+            buildFileWithJvmPlugins(
+                """
+                allprojects {
+                    tasks.withType<JavaCompile>().configureEach {
+                        options.isFork = true
+                        options.forkOptions.jvmArgs = listOf("-Duser.language=en")
+                    }
+                }
+                """
+            )
+            projectFolder.resolve("${sourceFolder("a")}/example/a/AApi.java").write(
+                """
+                package example.a;
+
+                public class AApi {}
+                """
+            )
+            fun writeClassUsingLibrary(module: String) =
+                projectFolder.resolve("${sourceFolder(module)}/example/$module/UsesA.java").write(
+                    """
+                    package example.$module;
+
+                    import example.a.AApi;
+
+                    public class UsesA extends AApi {}
+                    """
+                )
+            writeClassUsingLibrary("m")
+
+            gradleRunner.withArguments("build").build()
+
+            writeClassUsingLibrary("n")
+            val result = gradleRunner.withArguments("build").buildAndFail()
+
+            assertThat(result.output).contains("package example.a does not exist")
+        }
+    }
+
+    @Nested
     inner class ProjectDirTest {
 
         private val rootFolder by lazy { projectFolder.resolve("root") }

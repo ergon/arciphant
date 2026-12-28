@@ -5,8 +5,6 @@ import ch.ergon.arciphant.core.ComponentLayout.SOURCE_SET
 import ch.ergon.arciphant.core.GradlePluginIds.JAVA
 import ch.ergon.arciphant.core.model.DependencyType.API
 import ch.ergon.arciphant.core.model.DependencyType.IMPLEMENTATION
-import ch.ergon.arciphant.core.model.DomainModule
-import ch.ergon.arciphant.core.model.LibraryModule
 import ch.ergon.arciphant.util.arciphantError
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPlugin.TEST_IMPLEMENTATION_CONFIGURATION_NAME
@@ -19,8 +17,7 @@ internal class SourceSetLayoutConfigurer(
 
     private val sourceSetComponentSettings = settings.sourceSetComponentSettings
 
-    private val libraryModules = projectConfigs.filterIsInstance<GradleFunctionalModuleProjectConfig>()
-        .filter { it.module is LibraryModule }
+    private val functionalModuleConfigs = projectConfigs.filterIsInstance<GradleFunctionalModuleProjectConfig>()
 
     override fun componentDependencyFactory(project: Project) = project.sourceSetLayoutComponentDependency()
 
@@ -146,6 +143,7 @@ internal class SourceSetLayoutConfigurer(
             dependencyFactory = dependencyFactory,
         )
         sourceSetsByComponent.values.forEach { dependencyCompleter.register(it) }
+        val usedLibraryConfigs = functionalModuleConfigs.filter { it.module.reference in module.usedLibraries }
         sourceSetsByComponent.forEach { (component, sourceSets) ->
             component.dependsOn.forEach { dependency ->
                 val target = sourceSetsByComponent.entries.singleOrNull {
@@ -163,19 +161,17 @@ internal class SourceSetLayoutConfigurer(
                 }
             }
 
-            if (module is DomainModule) {
-                libraryModules.forEach { library ->
-                    library.module.components
-                        .filter { it.reference == component.reference }
-                        .forEach { libraryComponent ->
-                            dependencyFactory.addComponentDependency(
-                                type = API,
-                                sourceSets = sourceSets,
-                                projectPath = library.path.value,
-                                component = libraryComponent,
-                            )
-                        }
-                }
+            usedLibraryConfigs.forEach { library ->
+                library.module.components
+                    .filter { it.reference == component.reference }
+                    .forEach { libraryComponent ->
+                        dependencyFactory.addComponentDependency(
+                            type = API,
+                            sourceSets = sourceSets,
+                            projectPath = library.path.value,
+                            component = libraryComponent,
+                        )
+                    }
             }
         }
 

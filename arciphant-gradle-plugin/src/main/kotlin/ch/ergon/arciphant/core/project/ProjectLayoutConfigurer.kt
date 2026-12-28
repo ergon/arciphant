@@ -5,8 +5,6 @@ import ch.ergon.arciphant.core.ComponentLayout.PROJECT
 import ch.ergon.arciphant.core.model.DependencyType
 import ch.ergon.arciphant.core.model.DependencyType.API
 import ch.ergon.arciphant.core.model.DependencyType.IMPLEMENTATION
-import ch.ergon.arciphant.core.model.DomainModule
-import ch.ergon.arciphant.core.model.LibraryModule
 import ch.ergon.arciphant.util.arciphantError
 import org.gradle.api.Project
 import org.gradle.jvm.tasks.Jar
@@ -19,8 +17,6 @@ internal class ProjectLayoutConfigurer(
     private val projectComponentSettings = settings.projectComponentSettings
 
     private val componentConfigs = projectConfigs.filterIsInstance<GradleComponentProjectConfig>()
-
-    private val libraryComponents = componentConfigs.filter { it.module is LibraryModule }
 
     override fun componentDependencyFactory(project: Project) = project.projectLayoutComponentDependency()
 
@@ -67,12 +63,12 @@ internal class ProjectLayoutConfigurer(
             componentProject.addDependency(it.type, dependencyProjectPath)
         }
 
-        if (module is DomainModule) {
-            libraryComponents.filter { it.component.reference == component.reference }.forEach { library ->
+        componentConfigs
+            .filter { it.module.reference in module.usedLibraries && it.component.reference == component.reference }
+            .forEach { library ->
                 val dependencyProjectPath = library.module.gradleProjectPath(library.component)
                 componentProject.addDependency(API, dependencyProjectPath)
             }
-        }
 
         configureArchiveBaseName(componentProject)
     }

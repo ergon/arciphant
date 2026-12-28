@@ -46,6 +46,22 @@ class ComponentDependencyValidationPluginTest {
         }
 
         @Test
+        fun `it should accept the wiring to a hidden component of a used library`() {
+            arciphantBuild(
+                """
+                sourceSetComponentLayout()
+                $MODULE_USING_LIBRARY
+                """
+            )
+            writeClassUsingLibrary { module -> "$module/src/persistence/java" }
+
+            val result = gradleRunner.withArguments("validateComponentDependencies", ":payment:compilePersistenceJava").build()
+
+            assertThat(result.task(PAYMENT_TASK)?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+            assertThat(result.task(":payment:compilePersistenceJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
         fun `it should report a raw project dependency on a hidden component`() {
             sourceSetLayoutBuild(""""persistenceImplementation"(project(":ledger", "persistenceApiElements"))""")
 
@@ -154,6 +170,17 @@ class ComponentDependencyValidationPluginTest {
     inner class ProjectLayout {
 
         @Test
+        fun `it should accept the wiring to a hidden component of a used library`() {
+            arciphantBuild(MODULE_USING_LIBRARY)
+            writeClassUsingLibrary { module -> "$module/persistence/src/main/java" }
+
+            val result = gradleRunner.withArguments("validateComponentDependencies", ":payment:persistence:compileJava").build()
+
+            assertThat(result.task(":payment:persistence:validateComponentDependencies")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+            assertThat(result.task(":payment:persistence:compileJava")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
         fun `it should report a dependency on a hidden component project in the project layout`() {
             arciphantBuild(
                 """
@@ -252,6 +279,14 @@ class ComponentDependencyValidationPluginTest {
 
     private fun validate() = gradleRunner.withArguments("validateComponentDependencies")
 
+    /** The compilation of the class in 'payment' fails without the wiring to the library 'shared'. */
+    private fun writeClassUsingLibrary(sourceFolder: (String) -> String) {
+        projectFolder.resolve("${sourceFolder("shared")}/example/shared/Repository.java")
+            .write("package example.shared; public class Repository {}")
+        projectFolder.resolve("${sourceFolder("payment")}/example/payment/PaymentRepository.java")
+            .write("package example.payment; public class PaymentRepository extends example.shared.Repository {}")
+    }
+
     /** The modules 'payment' and 'ledger', each with the exposed component 'api' and the hidden component 'persistence'. */
     private fun sourceSetLayoutBuild(
         paymentDependencies: String,
@@ -326,5 +361,10 @@ class ComponentDependencyValidationPluginTest {
             "component 'persistence' of module 'payment' must not depend on component 'persistence' of module 'ledger', because that component is not exposed."
         const val LAYERS =
             """val layers = template().createComponent("api").createComponent("persistence", dependencies = setOf("api"), exposed = false)"""
+        val MODULE_USING_LIBRARY = """
+            $LAYERS
+            val shared = library("shared", template = layers, optIn = true)
+            module("payment", template = layers).usesLibraries(shared)
+        """
     }
 }
