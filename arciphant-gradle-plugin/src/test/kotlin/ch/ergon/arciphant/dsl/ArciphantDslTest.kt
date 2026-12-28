@@ -61,9 +61,7 @@ class ArciphantDslTest {
                 val template2 = template()
                     .createComponent(component2a.name)
                     .createComponent(component2b.name)
-                val template = template()
-                    .extends(template1)
-                    .extends(template2)
+                val template = template(extends = listOf(template1, template2))
                     .createComponent(component3a.name)
                     .createComponent(component3b.name)
                 module(name = "module", templates = setOf(template))
@@ -112,8 +110,7 @@ class ArciphantDslTest {
             with(dsl) {
                 val baseTemplate = template()
                     .createComponent(component)
-                val template = template()
-                    .extends(baseTemplate)
+                val template = template(extends = baseTemplate)
                     .createComponent(component)
                 module(name = "module", templates = setOf(template))
             }
@@ -190,8 +187,7 @@ class ArciphantDslTest {
             with(dsl) {
                 val baseTemplate = template()
                     .createComponent(name = component, plugin = "base-plugin")
-                val template = template()
-                    .extends(baseTemplate)
+                val template = template(extends = baseTemplate)
                     .extendComponent(name = component, plugin = "template-plugin")
                 module(name = "module", template = template)
                     .extendComponent(name = component, plugin = "module-plugin")
@@ -345,8 +341,7 @@ class ArciphantDslTest {
             with(dsl) {
                 val template1 = template()
                     .createComponent(name = sourceComponent, dependencies = setOf(targetComponent1a, targetComponent1b))
-                val template2 = template()
-                    .extends(template1)
+                val template2 = template(extends = template1)
                     .extendComponent(name = sourceComponent, dependencies = setOf(targetComponent2))
                 module(name = "module", templates = setOf(template2))
                     .extendComponent(name = sourceComponent, dependencies = setOf(targetComponent3a, targetComponent3b))

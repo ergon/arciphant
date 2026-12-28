@@ -73,15 +73,10 @@ class FunctionalModuleBuilder internal constructor(
 
 }
 
-class ModuleTemplateBuilder internal constructor() {
+class ModuleTemplateBuilder internal constructor(
+    internal val extends: List<ModuleTemplateBuilder>,
+) {
     internal val componentsBuilder = ComponentsBuilder()
-
-    internal val extends = mutableListOf<ModuleTemplateBuilder>()
-
-    fun extends(vararg templates: ModuleTemplateBuilder): ModuleTemplateBuilder {
-        extends.addAll(templates)
-        return this
-    }
 
     /**
      * [dependencies] become implementation dependencies of the component; [apiDependencies] become api

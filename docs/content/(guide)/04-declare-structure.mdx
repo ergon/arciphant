@@ -146,14 +146,13 @@ code into a separate component called `fs` like the following:
 You can solve this problem by creating another template, extending from the existing template:
 
 ```kotlin
-val moduleWithFsTemplate = template()
-    .extends(moduleTemplate)
+val moduleWithFsTemplate = template(extends = moduleTemplate)
     .createComponent(name = "fs", dependencies = setOf("application"))
 ```
 
 <Expandable title="Complete settings.gradle.kts">
 
-```kotlin settings.gradle.kts {8-10,12,16-17}
+```kotlin settings.gradle.kts {8-9,11,15-16}
 arciphant {
     val moduleTemplate = template()
         .createComponent(name = "domain")
@@ -161,8 +160,7 @@ arciphant {
         .createComponent(name = "web", dependencies = setOf("application"))
         .createComponent(name = "db", dependencies = setOf("application"))
 
-    val moduleWithFsTemplate = template()
-        .extends(moduleTemplate)
+    val moduleWithFsTemplate = template(extends = moduleTemplate)
         .createComponent(name = "fs", dependencies = setOf("application"))
 
     library(name = "shared", template = moduleWithFsTemplate)
@@ -201,7 +199,7 @@ module(name = "module-d", template = moduleWithFsTemplate)
 
 <Expandable title="Complete settings.gradle.kts">
 
-```kotlin settings.gradle.kts {18}
+```kotlin settings.gradle.kts {17}
 arciphant {
     val moduleTemplate = template()
         .createComponent(name = "domain")
@@ -209,8 +207,7 @@ arciphant {
         .createComponent(name = "web", dependencies = setOf("application"))
         .createComponent(name = "db", dependencies = setOf("application"))
 
-    val moduleWithFsTemplate = template()
-        .extends(moduleTemplate)
+    val moduleWithFsTemplate = template(extends = moduleTemplate)
         .createComponent(name = "fs", dependencies = setOf("application"))
 
     library(name = "shared", template = moduleWithFsTemplate)
@@ -241,7 +238,7 @@ module(name = "module-d", template = moduleWithFsTemplate)
 `extendComponent` adds the given `dependencies`, `apiDependencies` and/or `friendDependencies` to the already declared
 component; the existing dependencies remain untouched. With `plugin`, the component's plugin can be overridden as well,
 e.g. `.extendComponent(name = "web", plugin = "my-web-plugin")`; without it, the registered plugin is kept. It is also
-available on templates, so a template that `extends` another template can extend the inherited components as well.
+available on templates, so a template that extends another template can extend the inherited components as well.
 
 :::note
 `createComponent` and `extendComponent` are strict: creating a component that already exists fails, and so does
@@ -266,8 +263,7 @@ The same works for templates: a template can extend several other templates at o
 component names:
 
 ```kotlin
-val moduleWithMessagingTemplate = template()
-    .extends(moduleTemplate, messagingTemplate)
+val moduleWithMessagingTemplate = template(extends = listOf(moduleTemplate, messagingTemplate))
 ```
 
 Templates are optional, by the way: a module can also be declared without any template and consist solely of individual

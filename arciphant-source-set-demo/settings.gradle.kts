@@ -26,8 +26,7 @@ arciphant {
         .createComponent(name = "webApi", plugin = "spring-web-component")
         .createComponent(name = "web", plugin = "spring-web-component", dependencies = setOf("webApi", "domain"))
 
-    val moduleWithFilestoreTemplate = template()
-        .extends(commonModuleTemplate)
+    val moduleWithFilestoreTemplate = template(extends = commonModuleTemplate)
         .createComponent(name = "filestore", plugin = "minio-component", dependencies = setOf("domain"))
 
     library(name = "shared", template = moduleWithFilestoreTemplate)

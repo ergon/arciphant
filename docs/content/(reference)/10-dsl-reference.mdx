@@ -29,11 +29,16 @@ This page is the reference of everything that can be declared inside the `arciph
 ### template
 
 ```kotlin
-template(): ModuleTemplateBuilder
+template(extends: ModuleTemplateBuilder): ModuleTemplateBuilder
+template(extends: List<ModuleTemplateBuilder> = emptyList()): ModuleTemplateBuilder
 ```
 
-Creates a new [module template](/concepts#template). The returned builder provides [createComponent](#createcomponent),
-[extendComponent](#extendcomponent) and [extends](#extends).
+Creates a new [module template](/concepts#template). The returned builder provides [createComponent](#createcomponent)
+and [extendComponent](#extendcomponent).
+
+With `extends`, the template inherits all components of one or more other templates — see
+[Different shapes](/declare-structure#different-shapes). Each component name may only be declared by one of the
+extended templates.
 
 ### module
 
@@ -198,18 +203,6 @@ Adds the given dependencies to an already declared (typically inherited) compone
 plugin; otherwise the existing plugin is kept. Everything else about the component remains untouched.
 Each component can be extended at most once per module or template; extending a component that does not exist is a
 configuration error.
-
-### extends
-
-Available on templates only.
-
-```kotlin
-extends(vararg templates: ModuleTemplateBuilder)
-```
-
-Inherits all components of one or more other templates — see [Different shapes](/declare-structure#different-shapes).
-Can be called repeatedly; all extended templates are combined. Each component name may only be declared by one of the
-extended templates.
 
 ## Dependencies in build scripts
 

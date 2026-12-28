@@ -57,8 +57,10 @@ open class ArciphantDsl {
         this.testFixturesSourceSetName = testFixturesSourceSetName
     }
 
-    fun template(): ModuleTemplateBuilder {
-        return ModuleTemplateBuilder()
+    fun template(extends: ModuleTemplateBuilder) = template(extends = listOf(extends))
+
+    fun template(extends: List<ModuleTemplateBuilder> = emptyList()): ModuleTemplateBuilder {
+        return ModuleTemplateBuilder(extends)
     }
 
     fun library(name: String, basePath: String? = null, template: ModuleTemplateBuilder) =
