@@ -9,18 +9,21 @@ internal sealed interface Module {
 
 internal sealed interface FunctionalModule : Module {
     val components: Set<Component>
+    val usedLibraries: Set<ModuleReference>
 }
 
 internal data class DomainModule(
     override val reference: ModuleReference,
     override val components: Set<Component>,
     override val projectDir: String? = null,
+    override val usedLibraries: Set<ModuleReference> = emptySet(),
 ) : FunctionalModule
 
 internal data class LibraryModule(
     override val reference: ModuleReference,
     override val components: Set<Component>,
     override val projectDir: String? = null,
+    override val usedLibraries: Set<ModuleReference> = emptySet(),
 ) : FunctionalModule
 
 internal data class BundleModule(
