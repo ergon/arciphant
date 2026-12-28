@@ -716,6 +716,79 @@ class ArciphantDslTest {
 
             assertConfigurationError("Module 'm' and library 'a' have no component name in common.")
         }
+
+        @Nested
+        inner class HiddenLibraryComponentTest {
+
+            private val hiddenPersistence = dsl.template()
+                .createComponent("api")
+                .createComponent("persistence", exposed = false)
+            private val exposedPersistence = dsl.template()
+                .createComponent("api")
+                .createComponent("persistence")
+
+            @Test
+            fun `it should reject an exposed component over a hidden component of a library that the module names`() {
+                val libraryA = dsl.library(name = "a", template = hiddenPersistence, optIn = true)
+                dsl.module(name = "m", template = exposedPersistence).usesLibraries(libraryA)
+
+                assertConfigurationError(
+                    "Component 'persistence' of module 'm' is exposed but uses component 'persistence' of library 'a', which is not exposed."
+                )
+            }
+
+            @Test
+            fun `it should reject an exposed component over a hidden component of a library that all modules use`() {
+                dsl.library(name = "a", template = hiddenPersistence)
+                dsl.module(name = "m", template = exposedPersistence)
+
+                assertConfigurationError(
+                    "Component 'persistence' of module 'm' is exposed but uses component 'persistence' of library 'a', which is not exposed."
+                )
+            }
+
+            @Test
+            fun `it should reject an exposed component of a library over a hidden component of a library it uses`() {
+                val libraryA = dsl.library(name = "a", template = hiddenPersistence, optIn = true)
+                dsl.library(name = "b", template = exposedPersistence, optIn = true).usesLibraries(libraryA)
+
+                assertConfigurationError(
+                    "Component 'persistence' of library 'b' is exposed but uses component 'persistence' of library 'a', which is not exposed."
+                )
+            }
+
+            @Test
+            fun `it should accept a hidden component over a hidden component of a used library`() {
+                val libraryA = dsl.library(name = "a", template = hiddenPersistence, optIn = true)
+                dsl.module(name = "m", template = hiddenPersistence).usesLibraries(libraryA)
+
+                assertThat(usedLibrariesOf("m")).containsExactly(a)
+            }
+
+            @Test
+            fun `it should accept a hidden component over an exposed component of a used library`() {
+                val libraryA = dsl.library(name = "a", template = exposedPersistence, optIn = true)
+                dsl.module(name = "m", template = hiddenPersistence).usesLibraries(libraryA)
+
+                assertThat(usedLibrariesOf("m")).containsExactly(a)
+            }
+
+            @Test
+            fun `it should accept an exposed component over a hidden component of a library that the module does not use`() {
+                dsl.library(name = "a", template = hiddenPersistence, optIn = true)
+                dsl.module(name = "m", template = exposedPersistence)
+
+                assertThat(usedLibrariesOf("m")).isEmpty()
+            }
+
+            @Test
+            fun `it should accept a hidden library component without a same-named component in the module`() {
+                val libraryA = dsl.library(name = "a", template = hiddenPersistence, optIn = true)
+                dsl.module(name = "m").createComponent("api").usesLibraries(libraryA)
+
+                assertThat(usedLibrariesOf("m")).containsExactly(a)
+            }
+        }
     }
 
     @Nested

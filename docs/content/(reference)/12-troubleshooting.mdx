@@ -157,6 +157,19 @@ Arciphant configuration error: Module 'orders' and library 'jooq' have no compon
 A library is wired into same-named components only, so naming this library would have no effect. Check the component
 names of both, or remove the `usesLibraries` entry. The message starts with `Library` when a library names it.
 
+## Exposed component over a hidden library component
+
+**Symptom**:
+
+```text
+Arciphant configuration error: Component 'persistence' of module 'orders' is exposed but uses component 'persistence' of library 'jooq', which is not exposed.
+```
+
+The component gets an `api` dependency on the same-named component of each library that its module uses. An exposed
+component would pass the hidden library component on to other modules. Hide the component of the module with
+`exposed = false`, or expose the component of the library. The message says `of library` when a library uses the
+library.
+
 ## Option rejected for the current component layout
 
 **Symptom**:

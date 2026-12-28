@@ -34,6 +34,22 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
         builders.forEach { it.verifyDoesNotUseItself() }
         builders.verifyNoLibraryCycle()
         builders.forEach { it.verifyCommonComponentNames(modules) }
+        builders.forEach { it.verifyNoHiddenLibraryComponentBehindExposedComponent(modules) }
+    }
+
+    // The wiring to a used library is an api dependency, so an exposed component would hand the hidden library component on.
+    private fun FunctionalModuleBuilder.verifyNoHiddenLibraryComponentBehindExposedComponent(
+        modules: Map<FunctionalModuleBuilder, FunctionalModule>,
+    ) {
+        val module = modules.getValue(this)
+        val exposedReferences = module.components.filter { it.exposed }.map { it.reference }.toSet()
+        modules.values.filter { it.reference in module.usedLibraries }.forEach { library ->
+            library.components.filterNot { it.exposed }.forEach { hidden ->
+                verify(hidden.reference !in exposedReferences) {
+                    "Component '${hidden.reference.name}' of ${typeName().lowercase()} '$name' is exposed but uses component '${hidden.reference.name}' of library '${library.reference.name}', which is not exposed."
+                }
+            }
+        }
     }
 
     private fun FunctionalModuleBuilder.verifyUsesOnlyLibraries() {

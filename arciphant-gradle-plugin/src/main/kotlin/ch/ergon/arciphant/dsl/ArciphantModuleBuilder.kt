@@ -48,7 +48,8 @@ class FunctionalModuleBuilder internal constructor(
      *
      * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
      * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
-     * component on to other modules.
+     * component on to other modules. For the same reason, the same-named component of a library that the module uses
+     * must not be hidden.
      */
     fun createComponent(
         name: String,
@@ -79,7 +80,8 @@ class FunctionalModuleBuilder internal constructor(
      *
      * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
      * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
-     * component on to other modules.
+     * component on to other modules. For the same reason, the same-named component of a library that the module uses
+     * must not be hidden.
      */
     fun extendComponent(
         name: String,
@@ -127,7 +129,8 @@ class ModuleTemplateBuilder internal constructor(
      *
      * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
      * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
-     * component on to other modules.
+     * component on to other modules. For the same reason, the same-named component of a library that the module uses
+     * must not be hidden.
      */
     fun createComponent(
         name: String,
@@ -158,7 +161,8 @@ class ModuleTemplateBuilder internal constructor(
      *
      * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
      * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
-     * component on to other modules.
+     * component on to other modules. For the same reason, the same-named component of a library that the module uses
+     * must not be hidden.
      */
     fun extendComponent(
         name: String,
