@@ -5,6 +5,7 @@ import ch.ergon.arciphant.core.model.*
 import ch.ergon.arciphant.core.model.DependencyType.API
 import ch.ergon.arciphant.core.model.DependencyType.IMPLEMENTATION
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
@@ -485,6 +486,35 @@ class ArciphantDslTest {
             }
 
             assertDoesNotThrow { moduleRepository.load() }
+        }
+    }
+
+    @Nested
+    inner class ProjectDirTest {
+
+        @Test
+        fun `it should carry the project directory of a module`() {
+            with(dsl) { module(name = "orders", projectDir = "services/orders").createComponent("domain") }
+
+            assertThat(moduleRepository.load().single().projectDir).isEqualTo("services/orders")
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["", " "])
+        fun `it should reject a blank project directory`(projectDir: String) {
+            assertThatThrownBy { dsl.module(name = "orders", projectDir = projectDir) }.hasMessage(
+                "Arciphant configuration error: Project directory of module 'orders' must not be blank."
+            )
+        }
+
+        @Test
+        fun `it should keep the plugin as third positional parameter of a bundle`() {
+            with(dsl) { bundle("app", "backend", "my.plugin") }
+
+            val bundle = moduleRepository.load().single() as BundleModule
+
+            assertThat(bundle.plugin).isEqualTo(Plugin("my.plugin"))
+            assertThat(bundle.projectDir).isNull()
         }
     }
 

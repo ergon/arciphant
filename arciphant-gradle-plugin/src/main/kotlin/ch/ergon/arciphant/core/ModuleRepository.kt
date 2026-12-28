@@ -29,8 +29,8 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
         val components = build()
         components.validate()
         return when (moduleType) {
-            LIBRARY -> LibraryModule(this.reference(), components)
-            DOMAIN -> DomainModule(this.reference(), components)
+            LIBRARY -> LibraryModule(this.reference(), components, projectDir)
+            DOMAIN -> DomainModule(this.reference(), components, projectDir)
         }
     }
 
@@ -99,7 +99,8 @@ internal class ModuleRepository(private val dsl: ArciphantDsl) {
         return BundleModule(
             reference = reference(),
             plugin = plugin?.let { Plugin(it) },
-            includes = includes.ifEmpty { dsl.functionalModules }.map { it.reference() }.toSet()
+            includes = includes.ifEmpty { dsl.functionalModules }.map { it.reference() }.toSet(),
+            projectDir = projectDir,
         )
     }
 

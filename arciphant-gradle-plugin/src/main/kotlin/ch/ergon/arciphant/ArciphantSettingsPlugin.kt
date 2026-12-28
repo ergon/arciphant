@@ -4,11 +4,15 @@ import ch.ergon.arciphant.analyze.registerProjectDependenciesTask
 import ch.ergon.arciphant.core.ComponentLayout.PROJECT
 import ch.ergon.arciphant.core.ComponentLayout.SOURCE_SET
 import ch.ergon.arciphant.core.ProjectFolderCreator
+import ch.ergon.arciphant.core.GradleProjectConfig
 import ch.ergon.arciphant.core.GlobalSettingsRepository
 import ch.ergon.arciphant.core.ModuleRepository
 import ch.ergon.arciphant.core.project.ProjectLayoutConfigurer
+import ch.ergon.arciphant.core.resolveProjectDir
 import ch.ergon.arciphant.core.sourceset.SourceSetLayoutConfigurer
+import ch.ergon.arciphant.core.statedProjectDirs
 import ch.ergon.arciphant.core.toProjectConfigs
+import ch.ergon.arciphant.core.verifyDistinctProjectDirs
 import ch.ergon.arciphant.dsl.ArciphantDsl
 import ch.ergon.arciphant.sca.registerValidatePackageStructureTask
 import ch.ergon.arciphant.sca.validatedProjectsByPath
@@ -26,11 +30,14 @@ class ArciphantSettingsPlugin {
                 val projectConfigs = modules.flatMap { it.toProjectConfigs(settings.componentLayout) }
                 val packageStructureValidationSettings = dsl.packageStructureValidation.build()
 
+                projectConfigs.verifyDistinctProjectDirs(rootProject.projectDir)
+
                 // create project folders that do not yet exist
                 ProjectFolderCreator(settings, rootProject).createProjectFoldersIfNotExists(projectConfigs)
 
                 // create project structure (during gradle initialization phase)
                 projectConfigs.map { it.path }.forEach { include(it.value) }
+                setStatedProjectDirs(projectConfigs)
 
                 // apply plugins and add dependencies (during gradle configuration phase)
                 val configurer = when (settings.componentLayout) {
@@ -63,6 +70,12 @@ class ArciphantSettingsPlugin {
             }
         }
 
+    }
+
+    private fun Settings.setStatedProjectDirs(projectConfigs: List<GradleProjectConfig>) {
+        projectConfigs.statedProjectDirs().forEach { (path, projectDir) ->
+            project(path.value).projectDir = rootProject.projectDir.resolveProjectDir(projectDir)
+        }
     }
 
     companion object {

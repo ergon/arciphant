@@ -1239,6 +1239,195 @@ class ArciphantSettingsPluginTest {
         assertThat(projectFolder.resolve("test/src")).doesNotExist()
     }
 
+    @Nested
+    inner class ProjectDirTest {
+
+        private val rootFolder by lazy { projectFolder.resolve("root") }
+        private val outsideFolder by lazy { projectFolder.resolve("outside/orders") }
+
+        @Test
+        fun `it should place a module in its project directory in the source set layout`() {
+            projectWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                module("orders", projectDir = "services/orders").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().build()
+
+            assertThat(result.output.lines()).contains(":orders=services/orders")
+            assertThat(rootFolder.resolve("services/orders")).isDirectory()
+            assertThat(rootFolder.resolve("orders")).doesNotExist()
+        }
+
+        @Test
+        fun `it should place component projects below the project directory in the project layout`() {
+            projectWithArciphant(
+                """
+                module("orders", projectDir = "services/orders").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().build()
+
+            assertThat(result.output.lines()).contains(":orders=services/orders", ":orders:domain=services/orders/domain")
+            assertThat(rootFolder.resolve("services/orders/domain")).isDirectory()
+            assertThat(rootFolder.resolve("orders")).doesNotExist()
+        }
+
+        @Test
+        fun `it should create the folders of the base path of a module with a project directory`() {
+            projectWithArciphant(
+                """
+                module("orders", basePath = "backend", projectDir = "services/orders").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().build()
+
+            assertThat(result.output.lines()).contains(":backend=backend", ":backend:orders:domain=services/orders/domain")
+        }
+
+        @Test
+        fun `it should place a bundle in its project directory`() {
+            projectWithArciphant(
+                """
+                bundle("app", projectDir = "apps/app")
+                """
+            )
+
+            val result = printDirs().build()
+
+            assertThat(result.output.lines()).contains(":app=apps/app")
+        }
+
+        @Test
+        fun `it should use an existing project directory outside the root directory`() {
+            outsideFolder.mkdirs()
+            projectWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                module("orders", projectDir = "../outside/orders").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().build()
+
+            assertThat(result.output.lines()).contains(":orders=../outside/orders")
+        }
+
+        @Test
+        fun `it should place component projects below a project directory outside the root directory`() {
+            outsideFolder.resolve("domain").mkdirs()
+            projectWithArciphant(
+                """
+                module("orders", projectDir = "../outside/orders").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().build()
+
+            assertThat(result.output.lines()).contains(":orders=../outside/orders", ":orders:domain=../outside/orders/domain")
+            assertThat(rootFolder.resolve("orders")).doesNotExist()
+        }
+
+        @Test
+        fun `it should take an absolute project directory as it is`() {
+            val absoluteFolder = outsideFolder.canonicalFile
+            absoluteFolder.mkdirs()
+            projectWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                module("orders", projectDir = "${absoluteFolder.invariantSeparatorsPath}").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().build()
+
+            assertThat(result.output.lines()).contains(":orders=../outside/orders")
+        }
+
+        @Test
+        fun `it should reject two projects with the same directory before it creates folders`() {
+            projectWithArciphant(
+                """
+                module("orders").createComponent("domain")
+                module("billing", projectDir = "orders/domain").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().buildAndFail()
+
+            assertThat(result.output).contains("Projects ':orders:domain' and ':billing' have the same project directory 'orders/domain'.")
+            assertThat(rootFolder.resolve("orders")).doesNotExist()
+        }
+
+        @Test
+        fun `it should reject a missing project directory outside the root directory`() {
+            projectWithArciphant(
+                """
+                sourceSetComponentLayout()
+
+                module("orders", projectDir = "../outside/orders").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().buildAndFail()
+
+            assertThat(result.output).contains("Project directory '../outside/orders' of module 'orders' does not exist. Arciphant only creates project directories inside the root project directory.")
+            assertThat(outsideFolder).doesNotExist()
+        }
+
+        @Test
+        fun `it should not create a missing component folder outside the root directory`() {
+            outsideFolder.mkdirs()
+            projectWithArciphant(
+                """
+                disableProjectFolderCreation()
+
+                module("orders", projectDir = "../outside/orders").createComponent("domain")
+                """
+            )
+
+            val result = printDirs().buildAndFail()
+
+            assertThat(result.output).contains("Project directory '../outside/orders/domain' of module 'orders' does not exist.")
+            assertThat(outsideFolder.resolve("domain")).doesNotExist()
+        }
+
+        private fun projectWithArciphant(arciphantConfiguration: String) {
+            rootFolder.resolve("settings.gradle.kts").write(
+                """
+                plugins {
+                    id("ch.ergon.arciphant")
+                }
+
+                arciphant {
+                    $arciphantConfiguration
+                }
+                """
+            )
+            rootFolder.resolve("build.gradle.kts").write(
+                """
+                allprojects {
+                    pluginManager.apply("java-library")
+                }
+
+                tasks.register("printDirs") {
+                    val dirs = subprojects.map { "${'$'}{it.path}=${'$'}{it.projectDir.relativeTo(rootDir).invariantSeparatorsPath}" }
+                    doLast { dirs.forEach { println(it) } }
+                }
+                """
+            )
+        }
+
+        private fun printDirs() = gradleRunner.withProjectDir(rootFolder).withArguments("-q", "printDirs")
+    }
+
     private fun settingsFileWithArciphant(arciphantConfiguration: String) = settingsFile.write(
         """
                 plugins {

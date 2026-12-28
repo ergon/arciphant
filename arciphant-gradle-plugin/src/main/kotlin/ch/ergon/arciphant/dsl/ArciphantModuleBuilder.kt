@@ -9,9 +9,10 @@ import ch.ergon.arciphant.util.verifyName
 class BundleModuleBuilder internal constructor(
     name: String,
     basePath: String?,
+    projectDir: String?,
     internal val plugin: String?,
     internal val includes: Set<ModuleBuilder>
-) : ModuleBuilder(name, basePath)
+) : ModuleBuilder(name, basePath, projectDir)
 
 internal enum class FunctionalModuleType {
     LIBRARY, DOMAIN
@@ -20,9 +21,10 @@ internal enum class FunctionalModuleType {
 class FunctionalModuleBuilder internal constructor(
     name: String,
     basePath: String?,
+    projectDir: String?,
     internal val templates: Set<ModuleTemplateBuilder>,
     internal val moduleType: FunctionalModuleType,
-) : ModuleBuilder(name, basePath) {
+) : ModuleBuilder(name, basePath, projectDir) {
     internal val componentsBuilder = ComponentsBuilder()
 
     /**
@@ -188,4 +190,8 @@ internal class ComponentExtension(
     val additionalDependencies: Set<Dependency>,
 )
 
-sealed class ModuleBuilder(internal val name: String, internal val basePath: String?)
+sealed class ModuleBuilder(internal val name: String, internal val basePath: String?, internal val projectDir: String?) {
+    init {
+        verify(projectDir == null || projectDir.isNotBlank()) { "Project directory of module '$name' must not be blank." }
+    }
+}

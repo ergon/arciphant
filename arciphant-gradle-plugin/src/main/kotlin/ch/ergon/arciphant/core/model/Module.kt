@@ -4,6 +4,7 @@ import ch.ergon.arciphant.util.verify
 
 internal sealed interface Module {
     val reference: ModuleReference
+    val projectDir: String?
 }
 
 internal sealed interface FunctionalModule : Module {
@@ -13,17 +14,20 @@ internal sealed interface FunctionalModule : Module {
 internal data class DomainModule(
     override val reference: ModuleReference,
     override val components: Set<Component>,
+    override val projectDir: String? = null,
 ) : FunctionalModule
 
 internal data class LibraryModule(
     override val reference: ModuleReference,
     override val components: Set<Component>,
+    override val projectDir: String? = null,
 ) : FunctionalModule
 
 internal data class BundleModule(
     override val reference: ModuleReference,
     val plugin: Plugin?,
     val includes: Set<ModuleReference>,
+    override val projectDir: String? = null,
 ) : Module
 
 internal data class Component(

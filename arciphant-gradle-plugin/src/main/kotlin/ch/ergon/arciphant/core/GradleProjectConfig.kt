@@ -7,6 +7,7 @@ import ch.ergon.arciphant.core.model.*
 internal sealed interface GradleProjectConfig {
     val path: GradleProjectPath
     val module: Module
+    val projectDir: String? get() = module.projectDir
 }
 
 internal data class GradleBundleModuleProjectConfig(
@@ -18,7 +19,9 @@ internal data class GradleComponentProjectConfig(
     override val path: GradleProjectPath,
     override val module: FunctionalModule,
     val component: Component
-) : GradleProjectConfig
+) : GradleProjectConfig {
+    override val projectDir: String? get() = module.projectDir?.let { "$it/${component.reference.name}" }
+}
 
 internal data class GradleFunctionalModuleProjectConfig(
     override val path: GradleProjectPath,
@@ -35,11 +38,9 @@ private fun FunctionalModule.toProjectConfigs(componentLayout: ComponentLayout) 
     SOURCE_SET -> listOf(GradleFunctionalModuleProjectConfig(gradleProjectPath(), this))
 }
 
-private fun BundleModule.gradleProjectPath() = GradleProjectPath.of(reference.path)
-
 internal fun FunctionalModule.gradleProjectPath(component: Component) = gradleProjectPath(component.reference)
 
 internal fun FunctionalModule.gradleProjectPath(component: ComponentReference) =
     GradleProjectPath.of(reference.path + component.name)
 
-internal fun FunctionalModule.gradleProjectPath() = GradleProjectPath.of(reference.path)
+internal fun Module.gradleProjectPath() = GradleProjectPath.of(reference.path)

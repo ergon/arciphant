@@ -63,35 +63,39 @@ open class ArciphantDsl {
         return ModuleTemplateBuilder(extends)
     }
 
-    fun library(name: String, basePath: String? = null, template: ModuleTemplateBuilder) =
-        library(name, basePath, setOf(template))
+    fun library(name: String, basePath: String? = null, projectDir: String? = null, template: ModuleTemplateBuilder) =
+        library(name, basePath, projectDir, setOf(template))
 
     fun library(
         name: String,
         basePath: String? = null,
+        projectDir: String? = null,
         templates: Set<ModuleTemplateBuilder> = emptySet()
     ): FunctionalModuleBuilder {
         verifyName(name, "library")
         return FunctionalModuleBuilder(
             name,
             basePath,
+            projectDir,
             templates,
             FunctionalModuleType.LIBRARY
         ).also { functionalModules.add(it) }
     }
 
-    fun module(name: String, basePath: String? = null, template: ModuleTemplateBuilder) =
-        module(name, basePath, setOf(template))
+    fun module(name: String, basePath: String? = null, projectDir: String? = null, template: ModuleTemplateBuilder) =
+        module(name, basePath, projectDir, setOf(template))
 
     fun module(
         name: String,
         basePath: String? = null,
+        projectDir: String? = null,
         templates: Set<ModuleTemplateBuilder> = emptySet()
     ): FunctionalModuleBuilder {
         verifyName(name, "module")
         return FunctionalModuleBuilder(
             name,
             basePath,
+            projectDir,
             templates,
             FunctionalModuleType.DOMAIN
         ).also { functionalModules.add(it) }
@@ -101,11 +105,13 @@ open class ArciphantDsl {
         name: String,
         basePath: String? = null,
         plugin: String? = null,
-        includes: Set<ModuleBuilder> = emptySet()
+        includes: Set<ModuleBuilder> = emptySet(),
+        projectDir: String? = null,
     ): BundleModuleBuilder {
         return BundleModuleBuilder(
             name = name,
             basePath = basePath,
+            projectDir = projectDir,
             plugin = plugin,
             includes = includes
         ).also { bundleModules.add(it) }
