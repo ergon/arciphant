@@ -62,6 +62,7 @@ jobs:
           ./gradlew --no-daemon -p examples/test-source-set-configuration clean build
           ./gradlew --no-daemon -p examples/friend-dependencies clean build
           ./gradlew --no-daemon -p examples/project-directory clean build
+          ./gradlew --no-daemon -p examples/exposed-components clean build
 
   docs:
     uses: ./.github/workflows/build-docs.yml
