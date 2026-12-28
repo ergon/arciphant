@@ -6,10 +6,10 @@ import java.net.URI
 
 /** A rule of the package structure validation, as it appears in the SARIF report. */
 internal enum class PackageStructureRule(
-    val id: String,
-    val shortDescription: String,
+    override val id: String,
+    override val shortDescription: String,
     private val messageSuffix: String,
-) {
+) : ReportedRule {
     INVALID_PACKAGE(
         id = "InvalidPackageName",
         shortDescription = "The source file does not lie below the expected package of its source directory.",
@@ -27,29 +27,33 @@ internal enum class PackageStructureRule(
 
 /** A violating source file; [expectedPackage] (e.g. 'com.example.orders') is known for invalid packages only. */
 internal data class PackageStructureViolation(
-    val file: File,
+    override val file: File,
     val rule: PackageStructureRule,
     val expectedPackage: String? = null,
-) {
-    val message: String
+) : ReportedViolation {
+    override val ruleId: String get() = rule.id
+    override val message: String
         get() = rule.message(file) +
             (expectedPackage?.let { " Expected package '$it' or a subpackage of it." } ?: "")
+    override val line: Int get() = file.packageDeclarationLine()
 }
 
 /**
- * Writes the violations of the package structure validation as a SARIF 2.1.0 report
+ * Writes the violations as a SARIF 2.1.0 report
  * (https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html).
  *
  * File locations are URIs relative to [baseDirectory] (the root project directory) without a 'uriBaseId', so
  * consumers resolve them against the directory they analyze (e.g. the repository root for GitHub Code Scanning,
  * the working directory for the 'violations' library used to create GitLab Code Quality reports).
+ *
+ * [rules] are all rules that the validation checks, also those without a violation.
  */
 internal fun writePackageStructureSarifReport(
     reportFile: File,
     baseDirectory: File,
-    violations: List<PackageStructureViolation>,
+    rules: List<ReportedRule>,
+    violations: List<ReportedViolation>,
 ) {
-    val rules = PackageStructureRule.entries
     val report = mapOf(
         "\$schema" to "https://json.schemastore.org/sarif-2.1.0.json",
         "version" to "2.1.0",
@@ -71,15 +75,15 @@ internal fun writePackageStructureSarifReport(
                 ),
                 "results" to violations.map { violation ->
                     mapOf(
-                        "ruleId" to violation.rule.id,
-                        "ruleIndex" to rules.indexOf(violation.rule),
+                        "ruleId" to violation.ruleId,
+                        "ruleIndex" to rules.indexOfFirst { it.id == violation.ruleId },
                         "level" to "error",
                         "message" to mapOf("text" to violation.message),
                         "locations" to listOf(
                             mapOf(
                                 "physicalLocation" to mapOf(
                                     "artifactLocation" to mapOf("uri" to violation.file.toSarifUri(baseDirectory)),
-                                    "region" to mapOf("startLine" to violation.file.packageDeclarationLine()),
+                                    "region" to mapOf("startLine" to violation.line),
                                 ),
                             ),
                         ),

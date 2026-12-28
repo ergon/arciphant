@@ -733,6 +733,8 @@ class PackageStructureValidationPluginTest {
             gradleRunner.withArguments("validatePackageStructure").build()
 
             assertThat(sarifFile.readSarifRun().list("results")).isEmpty()
+            assertThat(sarifFile.readSarifRun().map("tool").map("driver").list("rules").map { it["id"] })
+                .containsExactly("InvalidPackageName", "SourceFileOutsideSourceSet")
             assertThat(codeQualityFile.readCodeQualityIssues()).isEmpty()
         }
 

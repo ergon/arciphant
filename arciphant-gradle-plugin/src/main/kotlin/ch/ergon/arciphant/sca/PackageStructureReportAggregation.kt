@@ -20,15 +20,15 @@ import java.util.concurrent.ConcurrentHashMap
  * reports contain exactly the projects validated in this build (and no stale results of earlier builds).
  */
 internal abstract class PackageStructureViolationCollector : BuildService<BuildServiceParameters.None> {
-    private val violationsByProjectPath = ConcurrentHashMap<String, List<PackageStructureViolation>>()
+    private val violationsByTaskPath = ConcurrentHashMap<String, List<ReportedViolation>>()
 
-    fun add(projectPath: String, violations: List<PackageStructureViolation>) {
-        violationsByProjectPath[projectPath] = violations
+    fun add(taskPath: String, violations: List<ReportedViolation>) {
+        violationsByTaskPath[taskPath] = violations
     }
 
-    /** All collected violations, ordered by project path. */
-    fun violations(): List<PackageStructureViolation> =
-        violationsByProjectPath.toSortedMap().values.flatten()
+    /** All collected violations, ordered by task path. */
+    fun violations(): List<ReportedViolation> =
+        violationsByTaskPath.toSortedMap().values.flatten()
 }
 
 /**
@@ -63,6 +63,7 @@ internal abstract class PackageStructureReportAggregationTask : SimpleTask() {
             sarifBaseDirectory = reportBaseDirectory.get().asFile,
             codeQualityFile = codeQualityReport.get().asFile,
             codeQualityBaseDirectory = File(codeQualityBaseDirectory.get()),
+            rules = PackageStructureRule.entries,
             violations = violations,
         )
         logger.info(
@@ -79,9 +80,10 @@ internal fun writePackageStructureReports(
     sarifBaseDirectory: File,
     codeQualityFile: File,
     codeQualityBaseDirectory: File,
-    violations: List<PackageStructureViolation>,
+    rules: List<ReportedRule>,
+    violations: List<ReportedViolation>,
 ) {
-    writePackageStructureSarifReport(sarifFile, sarifBaseDirectory, violations)
+    writePackageStructureSarifReport(sarifFile, sarifBaseDirectory, rules, violations)
     writePackageStructureCodeQualityReport(codeQualityFile, codeQualityBaseDirectory, violations)
 }
 

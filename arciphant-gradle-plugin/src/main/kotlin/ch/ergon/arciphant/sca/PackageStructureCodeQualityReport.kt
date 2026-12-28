@@ -5,7 +5,7 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * Writes the violations of the package structure validation as a GitLab Code Quality report (a subset of the Code
+ * Writes the violations as a GitLab Code Quality report (a subset of the Code
  * Climate format, see https://docs.gitlab.com/ci/testing/code_quality/#code-quality-report-format).
  *
  * File paths are relative to [baseDirectory], which must be the repository root for GitLab to link them.
@@ -13,21 +13,21 @@ import java.security.MessageDigest
 internal fun writePackageStructureCodeQualityReport(
     reportFile: File,
     baseDirectory: File,
-    violations: List<PackageStructureViolation>,
+    violations: List<ReportedViolation>,
 ) {
     val report = violations.map { violation ->
         val path = violation.file.relativePathTo(baseDirectory)
         mapOf(
             "type" to "issue",
-            "check_name" to violation.rule.id,
+            "check_name" to violation.ruleId,
             "description" to violation.message,
             "categories" to listOf("Style"),
             "severity" to "critical",
             // one violation per rule and file, so both identify it — without the line, which may move
-            "fingerprint" to sha256("${violation.rule.id}:$path"),
+            "fingerprint" to sha256("${violation.ruleId}:$path"),
             "location" to mapOf(
                 "path" to path,
-                "lines" to mapOf("begin" to violation.file.packageDeclarationLine()),
+                "lines" to mapOf("begin" to violation.line),
             ),
         )
     }

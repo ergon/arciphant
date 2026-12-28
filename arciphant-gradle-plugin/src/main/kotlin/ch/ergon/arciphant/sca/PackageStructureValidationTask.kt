@@ -119,9 +119,10 @@ internal abstract class PackageStructureValidationTask @Inject constructor(
             sarifBaseDirectory = reportBaseDirectory.get().asFile,
             codeQualityFile = codeQualityReport.get().asFile,
             codeQualityBaseDirectory = File(codeQualityBaseDirectory.get()),
+            rules = PackageStructureRule.entries,
             violations = violations,
         )
-        violationCollector.get().add(projectPath, violations)
+        violationCollector.get().add(path, violations)
         logger.info("Package structure reports of project '{}' written to '{}'.", projectPath, sarifFile.parentFile)
 
         if (violations.isNotEmpty()) {
