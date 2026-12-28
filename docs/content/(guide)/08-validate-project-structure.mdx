@@ -63,6 +63,8 @@ The message of an `InvalidPackageName` violation names the expected package, e.g
 The line of a violation points to the package declaration of Java, Kotlin, Groovy and Scala files, otherwise to line 1.
 File paths in the SARIF report are relative to the root project directory. In the GitLab Code Quality report, they are
 relative to the repository root (`CI_PROJECT_DIR`) in a GitLab CI job, otherwise also to the root project directory.
+The paths of a module outside that directory start with `..` (e.g. `../outside/orders/build.gradle.kts`),
+or are absolute if the module is on another Windows drive.
 
 ### Aggregated reports
 

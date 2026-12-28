@@ -35,11 +35,14 @@ internal fun writePackageStructureCodeQualityReport(
     reportFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(report)) + "\n")
 }
 
-/** The path relative to [baseDirectory] with '/' as separator, or the absolute path if the file is outside it. */
+/**
+ * The path relative to [baseDirectory] with '/' as separator, with '..' segments if the file is outside it. The absolute
+ * path if there is no relative one, because the file is on another drive.
+ */
 internal fun File.relativePathTo(baseDirectory: File): String {
     val path = absoluteFile.toPath().normalize()
     val basePath = baseDirectory.absoluteFile.toPath().normalize()
-    if (!path.startsWith(basePath)) {
+    if (path.root != basePath.root) {
         return path.toString()
     }
     return basePath.relativize(path).joinToString("/")

@@ -96,7 +96,7 @@ internal fun writePackageStructureSarifReport(
     reportFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(report)) + "\n")
 }
 
-/** A URI relative to [baseDirectory] if the file lies below it, otherwise an absolute 'file' URI. */
+/** A URI relative to [baseDirectory], or an absolute 'file' URI if the file is on another drive. */
 private fun File.toSarifUri(baseDirectory: File): String {
     val relativePath = relativePathTo(baseDirectory)
     if (File(relativePath).isAbsolute) {

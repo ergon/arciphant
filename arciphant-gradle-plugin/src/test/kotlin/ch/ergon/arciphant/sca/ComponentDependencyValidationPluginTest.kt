@@ -251,7 +251,7 @@ class ComponentDependencyValidationPluginTest {
         }
 
         @Test
-        fun `it should report absolute paths for a module outside the root directory`() {
+        fun `it should report relative paths for a module outside the root directory`() {
             val outsideBuildFile = tempFolder.resolve("outside/payment/build.gradle.kts")
             outsideBuildFile.write(dependenciesBlock(""""persistenceImplementation"(project(":ledger", "persistenceApiElements"))"""))
             sourceSetLayoutBuild("", """module("payment", projectDir = "../outside/payment", template = layers)""")
@@ -259,9 +259,9 @@ class ComponentDependencyValidationPluginTest {
             validate().buildAndFail()
 
             val reportFolder = tempFolder.resolve("outside/payment/build/reports/arciphant")
-            val expectedPath = outsideBuildFile.canonicalFile.toPath()
-            assertThat(reportFolder.readSarifResults().single().uri()).isEqualTo(expectedPath.toUri().toASCIIString())
-            assertThat(reportFolder.readCodeQualityIssues().single().map("location")["path"]).isEqualTo(expectedPath.toString())
+            val expectedPath = "../outside/payment/build.gradle.kts"
+            assertThat(reportFolder.readSarifResults().single().uri()).isEqualTo(expectedPath)
+            assertThat(reportFolder.readCodeQualityIssues().single().map("location")["path"]).isEqualTo(expectedPath)
         }
 
         @Test
