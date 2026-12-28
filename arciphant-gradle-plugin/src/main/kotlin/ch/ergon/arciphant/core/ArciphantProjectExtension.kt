@@ -43,7 +43,7 @@ open class ArciphantProjectExtension internal constructor(
         val targetModule = modules.getByName(module)
         val targetComponent = targetModule.getComponent(component)
         val dependency = componentDependencyFactory.create(targetModule, targetComponent)
-        registry.register(dependency, targetComponent)
+        registry.register(dependency, targetModule, targetComponent)
         return dependency
     }
 
@@ -105,20 +105,22 @@ internal fun interface ComponentDependencyFactory {
 /**
  * Identifies the project dependencies created by Arciphant's component notations, by instance identity.
  * The completion mechanisms only act on dependencies known to this registry — a hand-written
- * `project(...)` dependency is left untouched. The registry also carries the resolved target
- * [Component] (including its test fixtures availability), so the completion needs no access to the
+ * `project(...)` dependency is left untouched. The registry also carries the resolved [ComponentTarget]
+ * (including the test fixtures availability of its component), so the completion needs no lookup in the
  * module model.
  */
 internal class ComponentDependencyRegistry {
 
-    private val components = IdentityHashMap<ProjectDependency, Component>()
+    private val targets = IdentityHashMap<ProjectDependency, ComponentTarget>()
 
-    fun register(dependency: ProjectDependency, component: Component) {
-        components[dependency] = component
+    fun register(dependency: ProjectDependency, module: FunctionalModule, component: Component) {
+        targets[dependency] = ComponentTarget(module, component)
     }
 
-    fun findComponent(dependency: ProjectDependency): Component? = components[dependency]
+    fun findTarget(dependency: ProjectDependency): ComponentTarget? = targets[dependency]
 }
+
+internal data class ComponentTarget(val module: FunctionalModule, val component: Component)
 
 internal fun Project.componentDependencyRegistry(): ComponentDependencyRegistry =
     arciphantProjectExtension().registry

@@ -81,12 +81,12 @@ internal class ProjectLayoutComponentDependencyCompleter(
     }
 
     private fun complete(type: DependencyType, dependency: ProjectDependency) {
-        registry.findComponent(dependency) ?: return
+        registry.findTarget(dependency) ?: return
         project.addTestFixturesDependency(type, dependency.path)
     }
 
     private fun completeTest(dependency: ProjectDependency, configurationNames: List<String>) {
-        registry.findComponent(dependency) ?: return
+        registry.findTarget(dependency) ?: return
         project.pluginManager.withPlugin(JAVA_TEST_FIXTURES) {
             val dependencies = project.dependencies
             configurationNames.forEach { dependencies.add(it, dependencies.testFixtures(dependencies.project(dependency.path))) }

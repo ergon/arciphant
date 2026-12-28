@@ -107,17 +107,17 @@ internal class SourceSetLayoutComponentDependencyCompleter(
     }
 
     private fun complete(type: DependencyType, dependency: ProjectDependency, sourceSets: ComponentSourceSets) {
-        val target = registry.findComponent(dependency) ?: return
+        val target = registry.findTarget(dependency)?.component ?: return
         dependencyFactory.completeComponentDependency(type, sourceSets, dependency.path, target)
     }
 
     private fun completeWithoutComponents(sourceSet: SourceSet, dependency: ProjectDependency) {
-        val target = registry.findComponent(dependency) ?: return
+        val target = registry.findTarget(dependency)?.component ?: return
         dependencyFactory.completeRuntimeLeg(sourceSet, dependency.path, target)
     }
 
     private fun completeTest(configuration: Configuration, sourceSet: SourceSet, dependency: ProjectDependency) {
-        val target = registry.findComponent(dependency) ?: return
+        val target = registry.findTarget(dependency)?.component ?: return
         dependencyFactory.completeTestComponentDependency(configuration, sourceSet, dependency.path, target)
     }
 }
