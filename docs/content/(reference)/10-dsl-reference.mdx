@@ -43,8 +43,8 @@ extended templates.
 ### module
 
 ```kotlin
-module(name: String, basePath: String? = null, template: ModuleTemplateBuilder)
-module(name: String, basePath: String? = null, templates: Set<ModuleTemplateBuilder> = emptySet())
+module(name: String, basePath: String? = null, projectDir: String? = null, template: ModuleTemplateBuilder)
+module(name: String, basePath: String? = null, projectDir: String? = null, templates: Set<ModuleTemplateBuilder> = emptySet())
 ```
 
 Creates a [domain module](/concepts#module), instantiated from the given template(s).
@@ -61,6 +61,11 @@ Creates a [domain module](/concepts#module), instantiated from the given templat
       default: "default base path",
       description: "Overrides the default base path for this module.",
     },
+    projectDir: {
+      type: "String?",
+      default: "follows from the Gradle path",
+      description: "Directory of the module, relative to the root project directory. An absolute path is taken as it is. See Project directory.",
+    },
     "template / templates": {
       type: "ModuleTemplateBuilder",
       default: "emptySet()",
@@ -76,8 +81,8 @@ extend components of this specific module.
 ### library
 
 ```kotlin
-library(name: String, basePath: String? = null, template: ModuleTemplateBuilder)
-library(name: String, basePath: String? = null, templates: Set<ModuleTemplateBuilder> = emptySet())
+library(name: String, basePath: String? = null, projectDir: String? = null, template: ModuleTemplateBuilder)
+library(name: String, basePath: String? = null, projectDir: String? = null, templates: Set<ModuleTemplateBuilder> = emptySet())
 ```
 
 Creates a [library module](/concepts#module). Same parameters and builder as [module](#module). Each component of each
@@ -87,7 +92,7 @@ domain module automatically gets an `api` dependency on the same-named component
 ### bundle
 
 ```kotlin
-bundle(name: String, basePath: String? = null, plugin: String? = null, includes: Set<ModuleBuilder> = emptySet())
+bundle(name: String, basePath: String? = null, plugin: String? = null, includes: Set<ModuleBuilder> = emptySet(), projectDir: String? = null)
 ```
 
 Creates a [bundle module](/declare-structure#bundle-modules) that depends on the modules it includes.
@@ -114,6 +119,11 @@ Creates a [bundle module](/declare-structure#bundle-modules) that depends on the
       default: "all functional modules",
       description:
         "The modules (or other bundles) this bundle packages. If empty, the bundle depends on all functional modules.",
+    },
+    projectDir: {
+      type: "String?",
+      default: "follows from the Gradle path",
+      description: "Directory of the bundle, relative to the root project directory. An absolute path is taken as it is. See Project directory.",
     },
   }}
 />

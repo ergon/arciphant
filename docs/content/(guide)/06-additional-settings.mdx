@@ -1,6 +1,6 @@
 ---
 title: Additional settings
-description: Base path, automatic project folder creation and qualified archive base names.
+description: Base path, project directory, automatic project folder creation and qualified archive base names.
 icon: settings
 ---
 
@@ -29,6 +29,25 @@ arciphant {
     module(name = "reporting", basePath = "backend:services", template = moduleTemplate)
 }
 ```
+
+## Project directory
+
+By default, the directory of a project follows from its Gradle path (e.g. `orders`). Every `module`, `library` and
+`bundle` accepts a `projectDir` parameter to place it somewhere else. The Gradle path does not change:
+
+```kotlin settings.gradle.kts {2}
+arciphant {
+    module(name = "orders", projectDir = "services/orders", template = moduleTemplate)
+}
+```
+
+A relative directory is resolved against the root project directory. An absolute directory is taken as it is. In the
+[source set layout](/component-layouts#source-set-layout), it is the directory of the module project. In the
+[project layout](/component-layouts#project-layout), it is the parent directory of the component projects (e.g.
+`services/orders/domain`). Two projects that Arciphant generates cannot have the same directory.
+
+Arciphant creates a missing project directory only inside the root project directory. A directory outside of it (e.g.
+`../shared/orders`) must already exist, in the project layout including the directory of each component.
 
 ## Automatic project folder creation
 
