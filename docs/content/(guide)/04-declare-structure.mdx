@@ -245,6 +245,27 @@ available on templates, so a template that extends another template can extend t
 extending a component that does not exist. Each component can be extended at most once per module or template.
 :::
 
+## Hiding components from other modules
+
+By default, a build script can declare a dependency on every component of another module, e.g. with
+[`arciphant.component(...)`](/component-layouts#component-dependencies-in-build-scripts). With `exposed = false`, a
+component is hidden: only components of its own module may depend on it.
+
+```kotlin {3}
+val moduleTemplate = template()
+    .createComponent(name = "api")
+    .createComponent(name = "db", dependencies = setOf("api"), exposed = false)
+```
+
+`extendComponent` can change the value for a single module or template, e.g.
+`.extendComponent(name = "db", exposed = true)`.
+
+An exposed component must not list a hidden component of its module in `apiDependencies`, because this would pass the
+hidden component on to other modules. Arciphant reports this as a configuration error.
+
+The [task `validateComponentDependencies`](/validate-project-structure#validate-component-dependencies) finds the
+dependencies on hidden components of other modules. Run it in your regular build to enforce the rule.
+
 ## Multiple templates
 
 A module or library can also be created from _several_ templates at once. The components of all templates are combined:

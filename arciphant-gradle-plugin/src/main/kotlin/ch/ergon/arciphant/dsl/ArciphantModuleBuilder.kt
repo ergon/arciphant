@@ -34,6 +34,10 @@ class FunctionalModuleBuilder internal constructor(
      *
      * [friendDependencies] become implementation dependencies, and the component may additionally access the Kotlin
      * `internal` declarations of these components. Only supported in the source set component layout.
+     *
+     * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
+     * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
+     * component on to other modules.
      */
     fun createComponent(
         name: String,
@@ -58,6 +62,14 @@ class FunctionalModuleBuilder internal constructor(
         return this
     }
 
+    /**
+     * Adds the given dependencies to an already declared (typically inherited) component. If [plugin] or [exposed] is
+     * set, it replaces the value of the component; otherwise the existing value remains untouched.
+     *
+     * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
+     * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
+     * component on to other modules.
+     */
     fun extendComponent(
         name: String,
         plugin: String? = null,
@@ -91,6 +103,10 @@ class ModuleTemplateBuilder internal constructor(
      *
      * [friendDependencies] become implementation dependencies, and the component may additionally access the Kotlin
      * `internal` declarations of these components. Only supported in the source set component layout.
+     *
+     * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
+     * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
+     * component on to other modules.
      */
     fun createComponent(
         name: String,
@@ -116,8 +132,12 @@ class ModuleTemplateBuilder internal constructor(
     }
 
     /**
-     * Adds the given dependencies to an already declared (typically inherited) component. If [plugin] is set, it
-     * replaces the plugin of the component; otherwise the existing plugin remains untouched.
+     * Adds the given dependencies to an already declared (typically inherited) component. If [plugin] or [exposed] is
+     * set, it replaces the value of the component; otherwise the existing value remains untouched.
+     *
+     * A component that is not [exposed] is hidden: only components of its own module may depend on it. An exposed
+     * component must not have an api dependency on a hidden component of its module, since that would pass the hidden
+     * component on to other modules.
      */
     fun extendComponent(
         name: String,

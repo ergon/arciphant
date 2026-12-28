@@ -1,6 +1,6 @@
 ---
 title: Validate project structure
-description: Validate the package structure of all projects with the validatePackageStructure task.
+description: Validate the package structure and the component dependencies of all projects.
 icon: package-check
 ---
 
@@ -67,9 +67,10 @@ relative to the repository root (`CI_PROJECT_DIR`) in a GitLab CI job, otherwise
 ### Aggregated reports
 
 The task `aggregatePackageStructureReports` of the root project combines the violations of all projects validated
-in the current build into the same two reports in the root project's `build/reports/arciphant` folder. It finalizes
-every `validatePackageStructure` task, so it runs automatically — also if a validation fails, and also if only a
-single project is validated (then the aggregated reports contain only that project).
+in the current build into the same two reports in the root project's `build/reports/arciphant` folder. This includes
+the violations of [`validateComponentDependencies`](#validate-component-dependencies). It finalizes every
+`validatePackageStructure` and `validateComponentDependencies` task, so it runs automatically — also if a validation
+fails, and also if only a single project is validated (then the aggregated reports contain only that project).
 
 GitLab accepts only one Code Quality report per job. To show the violations in GitLab merge requests, use the
 aggregated report in a job of its own. `--continue` validates all projects even if one of them fails:
@@ -189,3 +190,39 @@ arciphant {
 Overriding a module path (e.g. `:orders`) also applies to the components of the module: their package fragments are
 still appended (e.g. `com.specific.package.name.domain` for the `domain` component). In the project layout, a component
 project path (e.g. `:orders:domain`) can be overridden as well; this takes precedence over the override of its module.
+
+## Validate component dependencies
+
+A component with [`exposed = false`](/declare-structure#hiding-components-from-other-modules) is hidden from other
+modules. The [task `validateComponentDependencies`](/tasks#validatecomponentdependencies) fails if a component depends
+on a hidden component of another module. It checks every project dependency in a production configuration (`api`,
+`implementation`, `compileOnly`, `compileOnlyApi` and `runtimeOnly` of a component), whether it is declared with
+`arciphant.component(...)` or with `project(...)`.
+
+| Dependency on a hidden component                                                                | Allowed |
+|-------------------------------------------------------------------------------------------------|---------|
+| From a component of the same module                                                             | yes     |
+| From a component of another module, in a production configuration                               | no      |
+| From a configuration that all components of another module share (source set layout)             | no      |
+| From a test or test fixtures configuration                                                      | yes     |
+| From a domain module's component to the same-named component of a library, as added by Arciphant | yes     |
+| From a bundle, or from a project that Arciphant does not manage                                 | yes     |
+
+Arciphant already rejects `arciphant.component(...)` in the `api` and `implementation` configurations of a component
+when it configures the project. Only the task finds the other forbidden dependencies.
+
+Each project writes its violations to two reports in its `build/reports/arciphant` folder, in the same formats as the
+[package structure reports](#reports):
+
+| Report                                            | Format              |
+|---------------------------------------------------|---------------------|
+| `validateComponentDependencies.sarif`             | SARIF 2.1.0         |
+| `component-dependencies-code-quality-report.json` | GitLab Code Quality |
+
+The violations have the rule ID `HiddenComponentDependency` and point to line 1 of the build file of the project. The
+[aggregated reports](#aggregated-reports) of the root project contain them as well. To get the violations of both
+validations in one aggregated report, run both tasks in the same build:
+
+```bash
+./gradlew validatePackageStructure validateComponentDependencies --continue
+```

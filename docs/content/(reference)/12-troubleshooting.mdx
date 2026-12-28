@@ -99,6 +99,20 @@ Arciphant configuration error: Component 'web' has already been extended in the 
 `extendComponent` was called twice for the same component within one module or template. Combine both calls into a
 single `extendComponent` with all additional `dependencies` and `apiDependencies`.
 
+## Dependency on a component that is not exposed
+
+**Symptom**: The task `validateComponentDependencies` or the configuration of a project fails with:
+
+```text
+component 'web' of module 'orders' must not depend on component 'db' of module 'customers', because that component is not exposed.
+```
+
+The component `db` is declared with `exposed = false`, so only components of its own module may depend on it. Depend on
+an exposed component of the module instead, or remove `exposed = false` if other modules may use the component. If the
+message starts with the module instead of a component, the dependency is in a configuration that all components of the
+module share (e.g. `implementation` in the source set layout). See
+[Validate component dependencies](/validate-project-structure#validate-component-dependencies).
+
 ## Option rejected for the current component layout
 
 **Symptom**:

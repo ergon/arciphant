@@ -1,6 +1,6 @@
 ---
 title: Gradle tasks
-description: The tasks Arciphant registers — projectDependencies, validatePackageStructure and aggregatePackageStructureReports.
+description: The tasks Arciphant registers — projectDependencies, validatePackageStructure, validateComponentDependencies and aggregatePackageStructureReports.
 icon: list-checks
 sidebar:
   label: Tasks
@@ -69,3 +69,18 @@ tasks.named("compileKotlin") {
 ```
 
 :::
+
+## validateComponentDependencies
+
+Validates that no component depends on a hidden component (`exposed = false`) of another module — see
+[Validate component dependencies](/validate-project-structure#validate-component-dependencies) for the rules and the
+reports.
+
+The task is registered on every project, and the root project's task aggregates the validation of all subprojects:
+
+```bash
+./gradlew validateComponentDependencies
+```
+
+Like `validatePackageStructure`, the task is not part of the regular build by default. Hook it into a task of your
+build in the same way.
