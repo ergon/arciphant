@@ -205,7 +205,7 @@ on a hidden component of another module. It checks every project dependency in a
 | From a component of another module, in a production configuration                               | no      |
 | From a configuration that all components of another module share (source set layout)             | no      |
 | From a test or test fixtures configuration                                                      | yes     |
-| From a domain module's component to the same-named component of a library, as added by Arciphant | yes     |
+| From a component to the same-named component of a used library, as added by Arciphant           | yes     |
 | From a bundle, or from a project that Arciphant does not manage                                 | yes     |
 
 Arciphant already rejects `arciphant.component(...)` in the `api` and `implementation` configurations of a component

@@ -132,6 +132,63 @@ It is probably more accepted in case of a modulith than with microservices. Agai
 without making a statement whether to use it or not.
 :::
 
+### Libraries that a module chooses
+
+Some shared code is only relevant for some modules, e.g. the setup of a database library. Declare such a library with
+`optIn = true`: Arciphant then wires it only into the modules that name it with `usesLibraries(...)`.
+
+```kotlin
+val jooq = library(name = "jooq", template = moduleTemplate, optIn = true)
+
+module(name = "module-a", template = moduleTemplate).usesLibraries(jooq)
+module(name = "module-b", template = moduleTemplate) // does not use jooq
+```
+
+The wiring is the same as for any other library: each component of `module-a` gets an `api` dependency on the
+same-named component of `jooq`. Components without a same-named component in the library get nothing, but the module
+and the library need at least one component name in common.
+
+A library that no module names is wired into no module. A [bundle](#bundle-modules) without `includes` still contains
+it.
+
+### Libraries that use libraries
+
+A library can name other libraries in the same way:
+
+```kotlin
+val database = library(name = "database", template = moduleTemplate, optIn = true)
+val jooq = library(name = "jooq", template = moduleTemplate, optIn = true).usesLibraries(database)
+
+module(name = "module-a", template = moduleTemplate).usesLibraries(jooq)
+```
+
+Arciphant wires only the libraries that a module or library names, plus, for a domain module, every library without
+`optIn`. A library never gets another library without naming it. `module-a` reaches the code of `database` through the
+`api` dependencies of `jooq`, so only through the component names that `jooq` has as well.
+
+Libraries must not use each other in a cycle.
+
+### Libraries in templates
+
+A template can name libraries too: every module built from it, or from a template that extends it, uses them. A library
+that the template names cannot be built from the same template, since it would use itself. So keep two templates apart:
+
+- a _structure template_ with the components, from which the libraries are built
+- a _module template_ that extends it and names the libraries, from which the modules are built
+
+```kotlin
+val layers = template()
+    .createComponent(name = "api")
+    .createComponent(name = "db", dependencies = setOf("api"))
+
+val jooq = library(name = "jooq", template = layers, optIn = true)
+
+val jooqModule = template(extends = layers).usesLibraries(jooq)
+
+module(name = "module-a", template = jooqModule)
+module(name = "module-b", template = jooqModule)
+```
+
 ## Different shapes
 
 Now assume that some modules (e.g. Module C and Module D) need access to a file store (e.g. MinIO). You want to put this
@@ -249,7 +306,8 @@ extending a component that does not exist. Each component can be extended at mos
 
 By default, a build script can declare a dependency on every component of another module, e.g. with
 [`arciphant.component(...)`](/component-layouts#component-dependencies-in-build-scripts). With `exposed = false`, a
-component is hidden: only components of its own module may depend on it.
+component is hidden: only components of its own module may depend on it. The exception is a
+[used library](#shared-code): the same-named component of a module that uses the library may depend on it.
 
 ```kotlin {3}
 val moduleTemplate = template()

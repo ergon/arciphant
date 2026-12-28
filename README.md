@@ -30,7 +30,7 @@ and every dependency between the components. No `build.gradle.kts` per component
   dependencies from it. In the project layout, most components need no build script, and adding a module is a
   one-liner.
 - **Dependencies wired automatically.** Component dependencies become `implementation` and `api` dependencies, shared
-  libraries are exposed to every module, and test fixtures work out of the box.
+  libraries are exposed to every module or to the modules that choose them, and test fixtures work out of the box.
 - **The compiler enforces the architecture.** Components are separate build units, so code that violates the declared
   dependencies does not even compile. Framework code stays on the classpath of the components that declare it.
 - **Clean package structure enforced.** The `validatePackageStructure` task checks that code lives where your module structure

@@ -33,8 +33,8 @@ template(extends: ModuleTemplateBuilder): ModuleTemplateBuilder
 template(extends: List<ModuleTemplateBuilder> = emptyList()): ModuleTemplateBuilder
 ```
 
-Creates a new [module template](/concepts#template). The returned builder provides [createComponent](#createcomponent)
-and [extendComponent](#extendcomponent).
+Creates a new [module template](/concepts#template). The returned builder provides [createComponent](#createcomponent),
+[extendComponent](#extendcomponent) and [usesLibraries](#useslibraries).
 
 With `extends`, the template inherits all components of one or more other templates — see
 [Different shapes](/declare-structure#different-shapes). Each component name may only be declared by one of the
@@ -76,18 +76,42 @@ Creates a [domain module](/concepts#module), instantiated from the given templat
 />
 
 The returned builder provides [createComponent](#createcomponent) and [extendComponent](#extendcomponent) to add or
-extend components of this specific module.
+extend components of this specific module, and [usesLibraries](#useslibraries) to name its libraries.
 
 ### library
 
 ```kotlin
-library(name: String, basePath: String? = null, projectDir: String? = null, template: ModuleTemplateBuilder)
-library(name: String, basePath: String? = null, projectDir: String? = null, templates: Set<ModuleTemplateBuilder> = emptySet())
+library(name: String, basePath: String? = null, projectDir: String? = null, template: ModuleTemplateBuilder, optIn: Boolean = false)
+library(name: String, basePath: String? = null, projectDir: String? = null, templates: Set<ModuleTemplateBuilder> = emptySet(), optIn: Boolean = false)
 ```
 
-Creates a [library module](/concepts#module). Same parameters and builder as [module](#module). Each component of each
-domain module automatically gets an `api` dependency on the same-named component of the library module — see
-[Shared code](/declare-structure#shared-code).
+Creates a [library module](/concepts#module). Same parameters and builder as [module](#module), plus `optIn`. Each
+component of a module that uses the library gets an `api` dependency on the same-named component of the library module
+— see [Shared code](/declare-structure#shared-code).
+
+<TypeTable
+  type={{
+    optIn: {
+      type: "Boolean",
+      default: "false",
+      description:
+        "With false, every domain module uses the library. With true, only the modules that name it in usesLibraries do. Other libraries always have to name it.",
+    },
+  }}
+/>
+
+### usesLibraries
+
+Available on templates and on modules/libraries.
+
+```kotlin
+usesLibraries(vararg libraries: FunctionalModuleBuilder)
+```
+
+The module uses the given libraries; on a template, every module built from it or from a template that extends it does.
+Several calls add up. Only libraries can be named, each needs a component name in common with the module, and libraries
+must not use themselves or each other in a cycle — see
+[Libraries that a module chooses](/declare-structure#libraries-that-a-module-chooses).
 
 ### bundle
 

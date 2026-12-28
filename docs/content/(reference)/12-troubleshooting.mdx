@@ -113,6 +113,50 @@ message starts with the module instead of a component, the dependency is in a co
 module share (e.g. `implementation` in the source set layout). See
 [Validate component dependencies](/validate-project-structure#validate-component-dependencies).
 
+## Used module is not a library
+
+**Symptom**:
+
+```text
+Arciphant configuration error: Module 'orders' uses 'customers', which is not a library.
+```
+
+`usesLibraries` only accepts modules declared with `library(...)`. To depend on another domain module, declare a
+[component dependency in the build script](/component-layouts#component-dependencies-in-build-scripts).
+
+## Library uses itself
+
+**Symptom**:
+
+```text
+Arciphant configuration error: Library 'jooq' uses itself.
+```
+
+The library names itself, typically because it is built from a template that names it. Build the library from a template
+without this `usesLibraries` call — see [Libraries in templates](/declare-structure#libraries-in-templates).
+
+## Libraries use each other in a cycle
+
+**Symptom**:
+
+```text
+Arciphant configuration error: Libraries use each other in a cycle: database -> jooq -> database.
+```
+
+Remove one of the `usesLibraries` entries of the cycle. The entry can also come from a template of the library. Code
+that both libraries need can move into a third library that both use.
+
+## No component name in common with a library
+
+**Symptom**:
+
+```text
+Arciphant configuration error: Module 'orders' and library 'jooq' have no component name in common.
+```
+
+A library is wired into same-named components only, so naming this library would have no effect. Check the component
+names of both, or remove the `usesLibraries` entry. The message starts with `Library` when a library names it.
+
 ## Option rejected for the current component layout
 
 **Symptom**:
