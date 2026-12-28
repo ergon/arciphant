@@ -100,6 +100,11 @@ npm run build    # strict build
 `docs/dist/` and `docs/.blume/` are generated output (gitignored). Never edit them by hand; regenerate with
 `npm run build`.
 
+## Planning Files
+
+Write design documents to `superpowers/specs/` and implementation plans to `superpowers/plans/`, not to
+`docs/superpowers/`. The folder `superpowers/` is gitignored: never commit these files.
+
 ## Commits
 
 Write commit messages as short imperative sentences ending with a period, for example: `Fix docs.`
